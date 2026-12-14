@@ -100,6 +100,36 @@ def num(s):
 def flat(r):
     return [round(v, 1) for p in r for v in p]
 
+def point_in_rings(rings, x, z):
+    """Even-odd point in polygon over all rings (holes count as outside); same rule as src/geom.js inside()."""
+    c = False
+    for r in rings:
+        j = len(r) - 1
+        for i in range(len(r)):
+            (xi, zi), (xj, zj) = r[i], r[j]
+            if (zi > z) != (zj > z) and x < (xj - xi) * (z - zi) / (zj - zi) + xi: c = not c
+            j = i
+    return c
+
+def buffer_line(pts, width):
+    """A closed ring `width` metres across around a polyline (mitred joins, capped so sharp bends don't spike),
+    oriented as an outer ring. [] if the line has fewer than 2 distinct points."""
+    p = [tuple(q) for k, q in enumerate(pts) if k == 0 or tuple(q) != tuple(pts[k - 1])]
+    if len(p) < 2: return []
+    h = width / 2
+    def normal(a, b):
+        dx, dz = b[0] - a[0], b[1] - a[1]; L = math.hypot(dx, dz) or 1e-9
+        return (-dz / L, dx / L)
+    left, right = [], []
+    for i, q in enumerate(p):
+        n1 = normal(p[max(i - 1, 0)], p[max(i, 1)]); n2 = normal(p[min(i, len(p) - 2)], p[min(i + 1, len(p) - 1)])
+        mx, mz = n1[0] + n2[0], n1[1] + n2[1]; ml = math.hypot(mx, mz)
+        if ml < 1e-9: mx, mz, k = n1[0], n1[1], h  # a full reversal: no sensible miter
+        else: mx, mz = mx / ml, mz / ml; k = min(h / max(mx * n1[0] + mz * n1[1], 1e-9), 2 * width)
+        left.append((q[0] + mx * k, q[1] + mz * k)); right.append((q[0] - mx * k, q[1] - mz * k))
+    r = left + right[::-1]
+    return r if signed_area(r) > 0 else r[::-1]
+
 
 # ---- classification -----------------------------------------------------------------------------------------------
 SMALL = {'shed', 'kiosk', 'carport', 'garage', 'hut', 'toilets', 'cabin', 'bunker', 'service', 'transformer_tower'}
@@ -111,6 +141,7 @@ ROOFS = {'gabled': 'gabled', 'saltbox': 'gabled', 'skillion': 'gabled', 'hipped'
 ROAD_W = {'motorway': 14, 'trunk': 12, 'primary': 11, 'secondary': 10, 'tertiary': 8, 'residential': 7,
           'unclassified': 6, 'service': 4.5, 'living_street': 5, 'pedestrian': 5, 'footway': 2.4, 'path': 1.8,
           'cycleway': 2.4, 'bridleway': 2, 'track': 3, 'steps': 2.4}
+RIVER_W = 20  # metres, for a river mapped only as a centreline with no width tag
 
 def building_height(tags, area):
     h = num(tags.get('height'))
@@ -146,12 +177,13 @@ def http(url, data=None, timeout=120, tries=2, wait=8):
             if attempt == tries - 1: raise
             print(f'  request failed ({e}); retrying in {wait} s', file=sys.stderr, flush=True); time.sleep(wait)
 
-def overpass(s, w, n, e):
+def overpass(s, w, n, e, url=OVERPASS):
     b = f'{s},{w},{n},{e}'
     q = f"""[out:json][timeout:90];
 (
   way["building"]({b}); relation["building"]["type"="multipolygon"]({b});
   way["highway"]({b});
+  way["waterway"="river"]({b});
   way["landuse"~"^(grass|meadow|village_green|recreation_ground|forest|reservoir|basin|cemetery)$"]({b});
   relation["landuse"~"^(grass|meadow|forest|reservoir)$"]({b});
   way["leisure"~"^(park|garden|pitch|track|stadium|common|playground)$"]({b});
@@ -167,7 +199,7 @@ out body;
 >;
 out skel qt;"""
     print('Overpass: one query for the bbox ...', flush=True)
-    return http(OVERPASS, urllib.parse.urlencode({'data': q}).encode())
+    return http(url, urllib.parse.urlencode({'data': q}).encode())
 
 def elevation_grid(proj, x0, z0, dx, dz, nx, nz):
     """Heights on a regular grid in local metres, rows along +z. Returns None if the service is unreachable."""
@@ -240,7 +272,7 @@ def bake(osm, proj, bbox, name, grid, heights_fn=elevation_grid):
             out.append(r)
         return out
 
-    buildings, paths, areas, trees = [], [], [], []
+    buildings, paths, areas, trees, rivers = [], [], [], [], []
     def add_feature(fid, tags, rings):
         if 'building' in tags and tags['building'] not in SKIP_BUILDING:
             rs = clean(rings, 0.5, 12)
@@ -267,6 +299,9 @@ def bake(osm, proj, bbox, name, grid, heights_fn=elevation_grid):
         t = wy.get('tags')
         if not t: continue
         pts = xy(wy['nodes'])
+        if t.get('waterway') == 'river':  # a centreline: buffered into water below, unless a water area covers it
+            rivers.append((t, pts))
+            continue
         if t.get('natural') == 'tree_row':  # a tree every ~8 m along the row
             for a, b in zip(pts, pts[1:]):
                 k = max(1, int(math.dist(a, b) / 8))
@@ -295,6 +330,17 @@ def bake(osm, proj, bbox, name, grid, heights_fn=elevation_grid):
         irings = stitch([ways[i]['nodes'] for i in inner if i in ways])
         for k, o in enumerate(orings):  # holes go with the first outer ring; good enough for campus data
             add_feature(f'r{el["id"]}' + (f'_{k}' if k else ''), t, [xy(o)] + ([xy(r) for r in irings] if k == 0 else []))
+
+    water = [[list(zip(f[::2], f[1::2])) for f in a['rings']] for a in areas if a['k'] == 'water']
+    for t, pts in rivers:
+        if len(pts) < 2: continue
+        mid = pts[len(pts) // 2] if len(pts) > 2 else ((pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2)
+        if any(point_in_rings(rs, *mid) for rs in water): continue
+        rs = clean([buffer_line(pts, num(t.get('width')) or RIVER_W)], 1.0, 20)
+        if rs:
+            a = {'k': 'water', 'rings': [flat(r) for r in rs]}
+            if t.get('name'): a['name'] = t['name']
+            areas.append(a)
 
     terrain = make_terrain(proj, half_w, half_d, grid, heights_fn)
     return {'v': 1, 'name': name, 'center': [round(proj.lat0, 6), round(proj.lon0, 6)], 'bbox': bbox, 'credits': CREDITS,
@@ -361,6 +407,7 @@ def main():
     ap.add_argument('--radius', type=float, default=600, help='metres around --center (default 600)')
     ap.add_argument('--grid', type=int, default=48, help='elevation samples per side (30-64, default 48)')
     ap.add_argument('--flat', action='store_true', help='skip elevation, flat ground')
+    ap.add_argument('--overpass', default=OVERPASS, help=f'Overpass API URL (default {OVERPASS}); try a mirror if busy')
     ap.add_argument('--demo', action='store_true', help='write the synthetic data/sample.json (no network)')
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
@@ -376,13 +423,14 @@ def main():
             s, w, n, e = lat - dlat, lon - dlon, lat + dlat, lon + dlon
         if (n - s) * (e - w) > 0.003: print('WARNING: large bbox; Overpass may time out. Try a radius of 1-2 km.', file=sys.stderr)
         proj = Proj((s + n) / 2, (w + e) / 2)
-        osm = overpass(s, w, n, e)
+        osm = overpass(s, w, n, e, url=a.overpass)
         grid = max(8, min(a.grid, 64))
         data = bake(osm, proj, [round(v, 6) for v in (s, w, n, e)], a.name, grid,
                     (lambda *args: None) if a.flat else elevation_grid)
         name = a.name
     path = os.path.join(OUT, f'{name}.json')
-    with open(path, 'w') as f: json.dump(data, f, separators=(',', ':'), ensure_ascii=False)
+    with open(path + '.tmp', 'w') as f: json.dump(data, f, separators=(',', ':'), ensure_ascii=False)
+    os.replace(path + '.tmp', path)  # never leave a half-written campus behind
     print(f'wrote {os.path.relpath(path)}: {len(data["buildings"])} buildings, {len(data["paths"])} paths, '
           f'{len(data["areas"])} areas, {len(data["trees"]) // 2} trees, {os.path.getsize(path) // 1024} KB')
 
