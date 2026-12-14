@@ -11,6 +11,8 @@ import { buildBuildings } from './buildings.js';
 import { buildTrees } from './trees.js';
 import { buildSky } from './sky.js';
 import { createPlayer } from './player.js';
+import { buildVehicles } from './vehicles.js';
+import { makeWaterTest } from './water.js';
 import { installDebug } from './debug.js';
 import { landmarkIds, buildLandmarks } from './landmarks/index.js';
 import { toPts, inside, area, firstAlong } from './geom.js';
@@ -80,6 +82,9 @@ async function main() {
   bar(0.95, 'world'); await tick();
   const player = createPlayer({ camera, dom: canvas, heightAt, buildings });
   scene.add(player.rig);
+  const vehicles = buildVehicles({ content, heightAt, buildings, onWater: makeWaterTest(data.areas), player });
+  scene.add(vehicles.group);
+  for (const w of vehicles.warnings) console.warn(w);
   // spawn where the content file says, else at the origin or the nearest point outside every building (spiral)
   if (content.spawn) { player.go(content.spawn.x, content.spawn.z); player.look(content.spawn.yaw); }
   else for (let k = 0, a = 0; k < 400; k++, a += 0.7) {
@@ -114,8 +119,8 @@ async function main() {
     if ($('prompt').textContent !== player.prompt) $('prompt').textContent = player.prompt;
     renderer.render(scene, camera);
   };
-  const info = { name, content, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats };
-  installDebug({ renderer, frame, player, heightAt, info });
+  const info = { name, content, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats, vehicles: vehicles.stats };
+  installDebug({ renderer, frame, player, heightAt, info, vehicles });
   console.info('toolkit: built', info);
 
   let last = performance.now();

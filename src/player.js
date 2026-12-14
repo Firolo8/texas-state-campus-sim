@@ -73,8 +73,8 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
     dt = Math.min(dt, 0.05);
     fwd.set(-Math.sin(st.camYaw), 0, -Math.cos(st.camYaw)); right.set(-fwd.z, 0, fwd.x);
     move.set(0, 0, 0);
-    const onFoot = modes.current === 'foot' || !st.ride;
-    if (pressE(keys.has('KeyE'))) { if (!onFoot) st.ride.getOff(); else nearest(interactables, pos.x, pos.z)?.use(); }
+    if (pressE(keys.has('KeyE'))) { if (st.ride) st.ride.getOff(); else nearest(interactables, pos.x, pos.z)?.use(); }
+    const onFoot = modes.current === 'foot' || !st.ride; // after E: getting on or off changes it this frame
     api.prompt = onFoot ? nearest(interactables, pos.x, pos.z)?.prompt || '' : st.ride.prompt();
     const x0 = pos.x, z0 = pos.z;
     if (!onFoot) {
@@ -104,7 +104,7 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
     // step phase by distance: one full cycle per two strides
     const moved = Math.hypot(pos.x - x0, pos.z - z0);
     st.phase = (st.phase + moved / (STRIDE * (st.sprint ? 1.6 : 1) * 2)) % 1;
-    const swing = Math.sin(st.phase * Math.PI * 2) * Math.min(1, moved / dt / WALK);
+    const swing = onFoot ? Math.sin(st.phase * Math.PI * 2) * Math.min(1, moved / dt / WALK) : 0; // riding: feet still
     rig.position.copy(pos);
     rig.rotation.y = st.yaw;
     body.position.y = st.ground && onFoot ? Math.abs(swing) * 0.05 : 0;

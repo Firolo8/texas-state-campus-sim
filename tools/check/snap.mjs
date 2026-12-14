@@ -49,20 +49,42 @@ try {
 
   for (const s of shots) {
     const res = await page.evaluate(async s => {
-      const t = window.toolkit;
-      t.freeCam = s.freeCam || null;
-      const at = s.at || (s.place && t.info.content?.places?.[s.place]);
-      if (s.place && !at) return { out: 'skipped', fails: [`no place "${s.place}" in the content file`] };
-      // a drop starts straight above the point (go() would put the player on the ground, inside any building there)
-      if (at && s.drop) { t.player.pos.set(at[0], t.heightAt(at[0], at[1]) + s.drop, at[1]); t.player.state.vy = 0; }
-      else if (at) t.go(at[0], at[1]);
-      if (s.yaw !== undefined) t.look(s.yaw, s.pitch ?? -0.18);
+      const t = window.toolkit, fails = [];
+      if (!s.continue) { // "continue": carry on from where the previous shot left the player
+        t.freeCam = s.freeCam || null;
+        const at = s.at || (s.place && t.info.content?.places?.[s.place]);
+        if (s.place && !at) return { out: 'skipped', fails: [`no place "${s.place}" in the content file`] };
+        // a drop starts straight above the point (go() would put the player on the ground, inside any building there)
+        if (at && s.drop) { t.player.pos.set(at[0], t.heightAt(at[0], at[1]) + s.drop, at[1]); t.player.state.vy = 0; }
+        else if (at) t.go(at[0], at[1]);
+        if (s.yaw !== undefined) t.look(s.yaw, s.pitch ?? -0.18);
+      }
+      // "vehicle": { kind, put?: [x, z, heading] }: stand beside the nearest one of that kind, facing the way it faces
+      if (s.vehicle) {
+        const P = t.player.pos, vs = t.vehicles.list.filter(v => v.kind === s.vehicle.kind);
+        const v = vs.sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0];
+        if (!v) return { out: 'skipped', fails: [`no ${s.vehicle.kind} in the world`] };
+        if (s.vehicle.put) t.vehicles.put(v.id, ...s.vehicle.put);
+        t.go(v.x + Math.cos(v.heading) * 1.2, v.z - Math.sin(v.heading) * 1.2); t.look(v.heading, -0.25);
+      }
+      const p = t.player.pos, p0 = [p.x, p.z];
+      for (const [code, ms] of s.keys || []) { // hold a key for ms, stepping 1/30 s frames
+        dispatchEvent(new KeyboardEvent('keydown', { code }));
+        t.step(Math.max(1, Math.round(ms / 1000 * 30)));
+        dispatchEvent(new KeyboardEvent('keyup', { code }));
+        t.step(1);
+      }
       if (s.drop) t.step(150); // ~5 s: long enough to land from 40 m
-      const fails = [], p = t.player.pos, e = s.expect || {};
+      const e = s.expect || {};
       if (e.aboveGround !== undefined && !(p.y - t.heightAt(p.x, p.z) >= e.aboveGround))
         fails.push(`aboveGround: ${(p.y - t.heightAt(p.x, p.z)).toFixed(2)} < ${e.aboveGround}`);
       if (e.maxAboveGround !== undefined && !(p.y - t.heightAt(p.x, p.z) <= e.maxAboveGround))
         fails.push(`maxAboveGround: ${(p.y - t.heightAt(p.x, p.z)).toFixed(2)} > ${e.maxAboveGround}`);
+      if (e.mode !== undefined && t.player.modes.current !== e.mode) fails.push(`mode: ${t.player.modes.current} != ${e.mode}`);
+      const moved = Math.hypot(p.x - p0[0], p.z - p0[1]);
+      if (e.movedAtLeast !== undefined && !(moved >= e.movedAtLeast)) fails.push(`movedAtLeast: ${moved.toFixed(1)} < ${e.movedAtLeast}`);
+      if (e.onWater !== undefined && t.vehicles.onWater(p.x, p.z) !== e.onWater) fails.push(`onWater: ${!e.onWater}`);
+      if (e.outsideFootprints && t.vehicles.inFootprint(p.x, p.z)) fails.push(`outsideFootprints: inside a building at ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
       const out = s.noSnap ? 'checked' : await t.snap(s.name, 30);
       t.freeCam = null;
       return { out, fails };

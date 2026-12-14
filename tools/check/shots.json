@@ -197,5 +197,153 @@
       "maxAboveGround": 0.3
     },
     "noSnap": true
+  },
+  {
+    "name": "ride-bike",
+    "at": [
+      -351.2,
+      96.4
+    ],
+    "vehicle": {
+      "kind": "bike"
+    },
+    "keys": [
+      [
+        "KeyE",
+        100
+      ],
+      [
+        "KeyW",
+        3000
+      ]
+    ],
+    "expect": {
+      "mode": "bike",
+      "movedAtLeast": 20
+    }
+  },
+  {
+    "name": "ride-bike-off",
+    "continue": true,
+    "keys": [
+      [
+        "KeyE",
+        100
+      ]
+    ],
+    "expect": {
+      "mode": "foot",
+      "outsideFootprints": true
+    },
+    "noSnap": true
+  },
+  {
+    "name": "ride-scooter",
+    "at": [
+      -351.2,
+      96.4
+    ],
+    "vehicle": {
+      "kind": "scooter"
+    },
+    "keys": [
+      [
+        "KeyE",
+        100
+      ],
+      [
+        "KeyW",
+        2000
+      ],
+      [
+        "KeyE",
+        100
+      ]
+    ],
+    "expect": {
+      "mode": "foot",
+      "movedAtLeast": 8,
+      "outsideFootprints": true
+    },
+    "noSnap": true
+  },
+  {
+    "name": "ride-into-wall",
+    "at": [
+      -420.8,
+      33.3
+    ],
+    "vehicle": {
+      "kind": "bike",
+      "put": [
+        -420.8,
+        33.3,
+        0
+      ]
+    },
+    "keys": [
+      [
+        "KeyE",
+        100
+      ],
+      [
+        "KeyW",
+        3000
+      ]
+    ],
+    "expect": {
+      "mode": "bike",
+      "outsideFootprints": true
+    },
+    "noSnap": true
+  },
+  {
+    "name": "ride-into-wall-off",
+    "continue": true,
+    "keys": [
+      [
+        "KeyE",
+        100
+      ]
+    ],
+    "expect": {
+      "mode": "foot",
+      "outsideFootprints": true
+    },
+    "noSnap": true
+  },
+  {
+    "name": "canoe",
+    "at": [
+      439.4,
+      56.1
+    ],
+    "vehicle": {
+      "kind": "canoe"
+    },
+    "keys": [
+      [
+        "KeyE",
+        100
+      ],
+      [
+        "KeyW",
+        4000
+      ]
+    ],
+    "expect": {
+      "mode": "canoe",
+      "onWater": true,
+      "movedAtLeast": 5
+    }
+  },
+  {
+    "name": "rack-arch",
+    "at": [
+      -351.2,
+      97.9
+    ],
+    "yaw": 2.385,
+    "pitch": -0.35
   }
 ]

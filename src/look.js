@@ -24,6 +24,7 @@ export const palette = {
   glass: '#3e5266',       // blue-grey glass (LBJ's tall window bay)
   // ground paint
   ground: '#97ab6a', grass: '#8cab5e', park: '#86a85a', wood: '#6b8c4a', pitch: '#7ea955',
+  bike: '#2f5d8a', scooter: '#c4473a', canoe: '#c98a3c', // vehicles (vehicles.js)
   water: '#5c9e9a', path: '#d8d0c2', road: '#9d9b97', steps: '#cdc3b2', paving: '#b88f78',
   // trees: crowns pick one of these, then jitter hue and value per tree (live oaks, pecans; cypress by the river)
   crowns: ['#5f8a3e', '#6e9645', '#557d38'], conifer: '#4d6e3a', trunk: '#6b5a48',
