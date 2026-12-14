@@ -52,14 +52,23 @@ try {
       const t = window.toolkit;
       t.freeCam = s.freeCam || null;
       const at = s.at || (s.place && t.info.content?.places?.[s.place]);
-      if (s.place && !at) return `no place "${s.place}" in the content file`;
-      if (at) t.go(at[0], at[1]);
+      if (s.place && !at) return { out: 'skipped', fails: [`no place "${s.place}" in the content file`] };
+      // a drop starts straight above the point (go() would put the player on the ground, inside any building there)
+      if (at && s.drop) { t.player.pos.set(at[0], t.heightAt(at[0], at[1]) + s.drop, at[1]); t.player.state.vy = 0; }
+      else if (at) t.go(at[0], at[1]);
       if (s.yaw !== undefined) t.look(s.yaw, s.pitch ?? -0.18);
-      const out = await t.snap(s.name, 30);
+      if (s.drop) t.step(150); // ~5 s: long enough to land from 40 m
+      const fails = [], p = t.player.pos, e = s.expect || {};
+      if (e.aboveGround !== undefined && !(p.y - t.heightAt(p.x, p.z) >= e.aboveGround))
+        fails.push(`aboveGround: ${(p.y - t.heightAt(p.x, p.z)).toFixed(2)} < ${e.aboveGround}`);
+      if (e.maxAboveGround !== undefined && !(p.y - t.heightAt(p.x, p.z) <= e.maxAboveGround))
+        fails.push(`maxAboveGround: ${(p.y - t.heightAt(p.x, p.z)).toFixed(2)} > ${e.maxAboveGround}`);
+      const out = s.noSnap ? 'checked' : await t.snap(s.name, 30);
       t.freeCam = null;
-      return out;
+      return { out, fails };
     }, s);
-    console.log(`snap ${s.name}: ${res}`);
+    console.log(`snap ${s.name}: ${res.out}`);
+    for (const f of res.fails) errors.push(`expect ${s.name}: ${f}`);
   }
   const info = await page.evaluate(() => JSON.stringify(window.toolkit.info, (k, v) => (k === 'places' ? undefined : v)));
   console.log(`info: ${info}`);

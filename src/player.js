@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { palette, solidMaterial, paint } from './look.js';
 import { inside, closest } from './geom.js';
+import { surfaceAt } from './surface.js';
 
 const R = 0.35, WALK = 4.2, SPRINT = 9, STRIDE = 1.5, DIST = 4.5, EYE = 1.55;
 
@@ -80,7 +81,7 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
       st.yaw += Math.atan2(Math.sin(want - st.yaw), Math.cos(want - st.yaw)) * Math.min(1, dt * 12);
     }
     collide();
-    const g = heightAt(pos.x, pos.z);
+    const g = surfaceAt(pos.x, pos.z, pos.y, heightAt, buildings.grid); // a roof you are on, else the terrain
     st.vy -= 14 * dt; pos.y += st.vy * dt;
     if (pos.y <= g) { pos.y = g; st.vy = 0; st.ground = true; }
     else if (st.ground && pos.y - g < 0.4 && st.vy <= 0) pos.y = g; // stick to downhill slopes

@@ -172,5 +172,30 @@
         54
       ]
     }
+  },
+  {
+    "name": "roof",
+    "at": [
+      -420.8,
+      -21.7
+    ],
+    "drop": 40,
+    "expect": {
+      "aboveGround": 20
+    },
+    "yaw": 0,
+    "pitch": -0.4
+  },
+  {
+    "name": "roof-miss",
+    "at": [
+      -420.8,
+      58.3
+    ],
+    "drop": 40,
+    "expect": {
+      "maxAboveGround": 0.3
+    },
+    "noSnap": true
   }
 ]
