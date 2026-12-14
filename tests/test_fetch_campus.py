@@ -2,7 +2,7 @@
 
   python3 -m unittest tests/test_fetch_campus.py -v
 """
-import importlib.util, os, sys, tempfile, unittest
+import importlib.util, json, os, sys, tempfile, unittest
 from unittest import mock
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
@@ -93,6 +93,67 @@ class AtomicWrite(unittest.TestCase):
             fc.main()
             self.assertEqual(seen['url'], 'https://mirror.example/api/interpreter')
             self.assertEqual(sorted(os.listdir(tmp)), ['t.json'])
+
+
+def fake_usgs(drop=None, shuffle=True):
+    """Stands in for fc.http on the USGS getSamples endpoint: height = 100 + index, returned out of order."""
+    calls = []
+    def http(url, data=None, **kw):
+        import json as J, urllib.parse as UP
+        pts = J.loads(UP.parse_qs(data.decode())['geometry'][0])['points']
+        calls.append(len(pts))
+        base = sum(calls[:-1])
+        out = [{'locationId': i, 'value': str(100 + base + i)} for i in range(len(pts)) if base + i != drop]
+        return {'samples': out[::-1] if shuffle else out}
+    return http, calls
+
+
+class UsgsGrid(unittest.TestCase):
+    def test_values_come_back_in_grid_order_across_chunks(self):
+        http, calls = fake_usgs()
+        with mock.patch.object(fc, 'http', side_effect=http), mock.patch.object(fc.time, 'sleep'):
+            h = fc.usgs_grid(fc.Proj(29.88, -97.94), 0, 0, 10, 10, 30, 30)
+        self.assertEqual(h, [100 + i for i in range(900)])
+        self.assertTrue(all(n <= fc.USGS_CHUNK for n in calls))
+        self.assertEqual(len(calls), -(-900 // fc.USGS_CHUNK))
+
+    def test_missing_sample_falls_back_to_none(self):
+        http, _ = fake_usgs(drop=5)
+        with mock.patch.object(fc, 'http', side_effect=http), mock.patch.object(fc.time, 'sleep'):
+            self.assertIsNone(fc.usgs_grid(fc.Proj(29.88, -97.94), 0, 0, 10, 10, 5, 5))
+
+    def test_service_error_falls_back_to_none(self):
+        with mock.patch.object(fc, 'http', side_effect=RuntimeError('down')), mock.patch.object(fc.time, 'sleep'):
+            self.assertIsNone(fc.usgs_grid(fc.Proj(29.88, -97.94), 0, 0, 10, 10, 5, 5))
+
+
+class Smoothing(unittest.TestCase):
+    """A narrow crest (Old Main's hill) survives bare-earth data; the roof filter is for the coarse surface model."""
+    @staticmethod
+    def spike(proj, x0, z0, dx, dz, nx, nz):
+        return [10.0 if (i, j) == (nx // 2, nz // 2) else 0.0 for j in range(nz) for i in range(nx)]
+
+    def test_surface_model_is_filtered(self):
+        t = fc.make_terrain(fc.Proj(0, 0), 100, 100, 9, self.spike)
+        self.assertLess(max(t['h']) - min(t['h']), 1)
+
+    def test_bare_earth_is_not_filtered(self):
+        t = fc.make_terrain(fc.Proj(0, 0), 100, 100, 9, self.spike, smooth=False)
+        self.assertAlmostEqual(max(t['h']) - min(t['h']), 10, delta=0.01)
+
+    def test_cli_dem_usgs_uses_usgs_without_smoothing(self):
+        seen = {}
+        def fake_bake(osm, proj, bbox, name, grid, heights_fn, smooth=True):
+            seen.update(fn=heights_fn, smooth=smooth, grid=grid)
+            return {'buildings': [], 'paths': [], 'areas': [], 'trees': []}
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(fc, 'OUT', tmp), \
+             mock.patch.object(fc, 'overpass', return_value={'elements': []}), mock.patch.object(fc, 'bake', side_effect=fake_bake), \
+             mock.patch.object(sys, 'argv', ['fetch_campus.py', '--name', 't', '--bbox', '0,0,0.001,0.001', '--dem', 'usgs']):
+            fc.main()
+            credits = json.load(open(os.path.join(tmp, 't.json')))['credits']
+        self.assertIs(seen['fn'], fc.usgs_grid)
+        self.assertFalse(seen['smooth'])
+        self.assertTrue(any('USGS' in c for c in credits) and not any('Open-Meteo' in c for c in credits))
 
 
 if __name__ == '__main__':

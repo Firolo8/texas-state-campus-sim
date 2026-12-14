@@ -50,11 +50,11 @@
   {
     "name": "hill-from-quad",
     "at": [
-      -150.0,
-      -40.0
+      -222.0,
+      -44.2
     ],
-    "yaw": 1.2,
-    "pitch": 0.05
+    "yaw": -1.41,
+    "pitch": 0.02
   },
   {
     "name": "sewell-park-bank",

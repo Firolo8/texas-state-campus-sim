@@ -22,8 +22,11 @@ import argparse, json, math, os, random, sys, time, urllib.parse, urllib.request
 UA = 'campus-toolkit/1.0'
 OVERPASS = 'https://overpass-api.de/api/interpreter'
 ELEVATION = 'https://api.open-meteo.com/v1/elevation'
+USGS = 'https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/getSamples'
+USGS_CHUNK = 500  # points per request (the service caps a request at 1000 samples)
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data')
 CREDITS = ['© OpenStreetMap contributors (ODbL)', 'Elevation: Open-Meteo (CC BY 4.0), Copernicus DEM GLO-90']
+USGS_CREDIT = 'Elevation: USGS 3D Elevation Program'
 
 
 # ---- projection ---------------------------------------------------------------------------------------------------
@@ -220,6 +223,29 @@ def elevation_grid(proj, x0, z0, dx, dz, nx, nz):
     return out
 
 
+def usgs_grid(proj, x0, z0, dx, dz, nx, nz):
+    """Bare-earth heights from USGS 3DEP (US only, free, no key): the ground itself, without roofs or tree canopy,
+    so it needs no filtering and keeps narrow crests. Same grid layout as elevation_grid. None if unavailable."""
+    pts = [proj.inv(x0 + i * dx, z0 + j * dz) for j in range(nz) for i in range(nx)]
+    out = []
+    print(f'USGS 3DEP elevation: {len(pts)} samples in {math.ceil(len(pts) / USGS_CHUNK)} requests ...', flush=True)
+    try:
+        for k in range(0, len(pts), USGS_CHUNK):
+            chunk = pts[k:k + USGS_CHUNK]
+            q = {'geometry': json.dumps({'points': [[round(lo, 7), round(la, 7)] for la, lo in chunk], 'spatialReference': {'wkid': 4326}}),
+                 'geometryType': 'esriGeometryMultipoint', 'returnFirstValueOnly': 'true',
+                 'interpolation': 'RSP_BilinearInterpolation', 'f': 'json'}
+            res = http(USGS, data=urllib.parse.urlencode(q).encode(), timeout=60, tries=3, wait=20)
+            got = {s['locationId']: float(s['value']) for s in res.get('samples', [])}  # NoData raises: fall back below
+            if len(got) != len(chunk): raise ValueError(f'{len(chunk) - len(got)} points missing')
+            out += [got[i] for i in range(len(chunk))]
+            time.sleep(1)
+    except Exception as e:
+        print(f'WARNING: USGS elevation unavailable ({e}); using flat ground.', file=sys.stderr)
+        return None
+    return out
+
+
 # ---- baking -------------------------------------------------------------------------------------------------------
 def bilinear(t, x, z):
     fx = min(max((x - t['x0']) / t['dx'], 0), t['nx'] - 1.001); fz = min(max((z - t['z0']) / t['dz'], 0), t['nz'] - 1.001)
@@ -235,18 +261,18 @@ def ground_filter(h, nx, nz):
         return [f([at(i + a, j + b) for a in (-1, 0, 1) for b in (-1, 0, 1)]) for j in range(nz) for i in range(nx)]
     return win(win(win(h, min), max), lambda v: sum(v) / 9)
 
-def make_terrain(proj, half_w, half_d, grid, heights_fn):
+def make_terrain(proj, half_w, half_d, grid, heights_fn, smooth=True):
     nx = nz = grid
     x0, z0 = -half_w, -half_d
     dx, dz = 2 * half_w / (nx - 1), 2 * half_d / (nz - 1)
     h = heights_fn(proj, x0, z0, dx, dz, nx, nz) or [0.0] * (nx * nz)
-    h = ground_filter(h, nx, nz)
+    if smooth: h = ground_filter(h, nx, nz)  # surface models only; bare earth keeps its crests
     t = {'x0': round(x0, 1), 'z0': round(z0, 1), 'dx': round(dx, 3), 'dz': round(dz, 3), 'nx': nx, 'nz': nz, 'h': h}
     zero = bilinear(t, 0, 0)
     t['h'] = [round(v - zero, 1) for v in h]
     return t
 
-def bake(osm, proj, bbox, name, grid, heights_fn=elevation_grid):
+def bake(osm, proj, bbox, name, grid, heights_fn=elevation_grid, smooth=True):
     nodes, ways, rels = {}, {}, []
     for el in osm['elements']:
         if el['type'] == 'node':
@@ -344,7 +370,7 @@ def bake(osm, proj, bbox, name, grid, heights_fn=elevation_grid):
             if t.get('name'): a['name'] = t['name']
             areas.append(a)
 
-    terrain = make_terrain(proj, half_w, half_d, grid, heights_fn)
+    terrain = make_terrain(proj, half_w, half_d, grid, heights_fn, smooth)
     return {'v': 1, 'name': name, 'center': [round(proj.lat0, 6), round(proj.lon0, 6)], 'bbox': bbox, 'credits': CREDITS,
             'terrain': terrain, 'buildings': buildings, 'paths': paths, 'areas': areas,
             'trees': [round(v, 1) for p in trees for v in p]}
@@ -408,6 +434,8 @@ def main():
     ap.add_argument('--center', help='lat,lon (with --radius)')
     ap.add_argument('--radius', type=float, default=600, help='metres around --center (default 600)')
     ap.add_argument('--grid', type=int, default=48, help='elevation samples per side (30-64, default 48)')
+    ap.add_argument('--dem', choices=['openmeteo', 'usgs'], default='openmeteo',
+                    help='elevation source: openmeteo (worldwide 90 m surface model, smoothed) or usgs (US only, bare earth)')
     ap.add_argument('--flat', action='store_true', help='skip elevation, flat ground')
     ap.add_argument('--overpass', default=OVERPASS, help=f'Overpass API URL (default {OVERPASS}); try a mirror if busy')
     ap.add_argument('--demo', action='store_true', help='write the synthetic data/sample.json (no network)')
@@ -427,8 +455,9 @@ def main():
         proj = Proj((s + n) / 2, (w + e) / 2)
         osm = overpass(s, w, n, e, url=a.overpass)
         grid = max(8, min(a.grid, 64))
-        data = bake(osm, proj, [round(v, 6) for v in (s, w, n, e)], a.name, grid,
-                    (lambda *args: None) if a.flat else elevation_grid)
+        heights = (lambda *args: None) if a.flat else usgs_grid if a.dem == 'usgs' else elevation_grid
+        data = bake(osm, proj, [round(v, 6) for v in (s, w, n, e)], a.name, grid, heights, smooth=a.dem != 'usgs')
+        if a.dem == 'usgs' and not a.flat: data['credits'] = [CREDITS[0], USGS_CREDIT]
         name = a.name
     path = os.path.join(OUT, f'{name}.json')
     with open(path + '.tmp', 'w') as f: json.dump(data, f, separators=(',', ':'), ensure_ascii=False)
