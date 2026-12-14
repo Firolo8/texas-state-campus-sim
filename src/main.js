@@ -15,21 +15,25 @@ import { installDebug } from './debug.js';
 import { LANDMARKS, buildLandmarks } from './landmarks/index.js';
 import { toPts, inside, area } from './geom.js';
 import { DEFAULT_CAMPUS, loadContent } from './content.js';
+import { loading, fail } from './loading-screen.js';
 
 const $ = id => document.getElementById(id);
-const bar = (p, text) => { $('bar').style.transform = `scaleX(${p})`; if (text) $('status').textContent = text; };
-const tick = () => new Promise(r => setTimeout(r, 0)); // let the bar paint between build stages
-const fail = msg => { $('status').textContent = msg; $('loading').classList.add('error'); throw new Error(msg); };
+const bar = (real, stage) => loading.stage(stage, real);
+// let the bar paint between build stages (a frame, or 50 ms if the tab is hidden and frames are paused)
+const tick = () => new Promise(r => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 50); });
 
 async function load(name) { // streamed, so the bar moves while the file downloads
   const res = await fetch(`data/${encodeURIComponent(name)}.json`).catch(() => null);
-  if (!res || !res.ok) fail(`Could not load data/${name}.json. Run tools/fetch_campus.py first (see README).`);
+  if (!res || !res.ok) {
+    console.error(`data/${name}.json not loaded: run tools/fetch_campus.py first (see README)`);
+    fail(`Couldn't load the campus "${name}". Check the link and try again.`);
+  }
   const total = +res.headers.get('Content-Length') || 0, reader = res.body.getReader(), parts = [];
   for (let got = 0; ;) {
     const { done, value } = await reader.read();
     if (done) break;
     parts.push(value); got += value.length;
-    if (total) bar(0.4 * got / total);
+    if (total) bar(0.4 * got / total, 'download');
   }
   return JSON.parse(await new Blob(parts).text());
 }
@@ -38,34 +42,33 @@ async function main() {
   const canvas = $('view');
   if (!canvas.getContext('webgl2')) fail('This needs WebGL 2. Try a recent Chrome, Firefox or Safari.');
   const name = new URLSearchParams(location.search).get('data') || DEFAULT_CAMPUS;
-  bar(0.02, `Loading ${name}`);
   const contentP = loadContent(name); // in parallel with the campus; never rejects
   const data = await load(name);
   const content = await contentP;
   content.warnings.forEach(w => console.warn(w));
   const credits = data.credits || [];
   $('credit').textContent = [...(credits.some(c => c.includes('OpenStreetMap')) ? [] : ['© OpenStreetMap contributors']), ...credits].join(' · ');
-  const slow = setTimeout(() => bar(0.6, 'Still building: big campuses take a while'), 12000);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, 0.3, 9000);
 
-  bar(0.45, 'Terrain and ground'); await tick();
+  bar(0.45, 'terrain'); await tick();
   const field = makeHeightField(data.terrain), { heightAt } = field;
   const ground = paintGround(data, field, renderer);
   scene.add(buildTerrain(field, ground.texture));
 
-  bar(0.6, 'Buildings'); await tick();
+  bar(0.6, 'buildings'); await tick();
   const buildings = buildBuildings(data, heightAt, new Set(Object.keys(LANDMARKS)));
   const landmarks = buildLandmarks(buildings.records, heightAt);
   scene.add(buildings.group, landmarks.group);
 
-  bar(0.8, 'Trees and sky'); await tick();
+  bar(0.8, 'trees'); await tick();
   const trees = buildTrees(data, heightAt, buildings, ground);
   const sky = buildSky();
   scene.add(trees.group, sky.mesh);
 
+  bar(0.95, 'world'); await tick();
   const player = createPlayer({ camera, dom: canvas, heightAt, buildings });
   scene.add(player.rig);
   // spawn where the content file says, else at the origin or the nearest point outside every building (spiral)
@@ -104,9 +107,7 @@ async function main() {
 
   let last = performance.now();
   renderer.setAnimationLoop(t => { frame(Math.min(0.1, (t - last) / 1000)); last = t; });
-  clearTimeout(slow);
-  bar(1, '');
-  $('loading').classList.add('done');
+  loading.finish(); // the draw loop fades the screen out once the bar reaches 100%
 }
 
 main().catch(e => { console.error(e); if (!$('loading').classList.contains('error')) fail(`Something went wrong: ${e.message}`); });

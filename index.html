@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Campus</title>
+<title>Texas State Campus Sim (unofficial)</title>
 <link rel="icon" href="data:,">
 <!-- three.js from a pinned CDN through an import map: plain ES modules, no build step. Vendor it locally to ship. -->
 <script type="importmap">
@@ -17,12 +17,17 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe8f0; font: 13px/1.4 system-ui, sans-serif; color: #222; }
   canvas { display: block; width: 100%; height: 100%; outline: none; }
   /* The loading screen is plain HTML so it paints before any JavaScript runs. */
-  #loading { position: fixed; inset: 0; display: grid; place-content: center; gap: 12px; background: #dfe8f0; transition: opacity .6s; }
+  #loading { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 0 16px; background: #dfe8f0; text-align: center; transition: opacity .6s; }
   #loading.done { opacity: 0; pointer-events: none; }
-  #loading .track { width: 240px; height: 3px; background: rgb(0 0 0 / .12); overflow: hidden; }
-  #bar { height: 100%; background: #333; transform-origin: 0 50%; transform: scaleX(0); transition: transform .3s; }
-  #status { min-height: 1.4em; text-align: center; opacity: .7; max-width: 320px; }
-  #loading.error #status { opacity: 1; }
+  #loading h1 { margin: 0; font-size: 22px; font-weight: 650; }
+  #loading .note { margin: 0 0 8px; font-size: 12px; opacity: .65; }
+  #loading .row { display: flex; align-items: center; gap: 10px; }
+  #loading .track { width: min(240px, 60vw); height: 4px; background: rgb(0 0 0 / .12); overflow: hidden; border-radius: 2px; }
+  #bar { height: 100%; background: #333; transform-origin: 0 50%; transform: scaleX(0); }
+  #pct { min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; opacity: .8; }
+  #status { min-height: 1.4em; opacity: .7; max-width: 320px; }
+  #loading .keys { margin-top: 16px; font-size: 12px; opacity: .6; max-width: 340px; }
+  #loading.error #status { opacity: 1; color: #8a1c1c; }
   .hud { position: fixed; padding: 6px 10px; background: rgb(255 255 255 / .6); border-radius: 4px; pointer-events: none; }
   #place { top: 12px; left: 50%; transform: translateX(-50%); font-size: 15px; }
   #place:empty { display: none; }
@@ -33,9 +38,16 @@
 <body>
 <canvas id="view" tabindex="0"></canvas>
 <div id="place" class="hud"></div>
-<div id="hint" class="hud">Click to look around · WASD to walk · Shift to run · Space to jump</div>
+<div id="hint" class="hud">Click to look around · WASD to walk · hold Shift to sprint · Space to jump</div>
 <div id="credit" class="hud">© OpenStreetMap contributors</div>
-<div id="loading"><div class="track"><div id="bar"></div></div><div id="status">Loading</div></div>
+<div id="loading">
+  <h1>Texas State Campus Sim</h1>
+  <p class="note">Unofficial fan project. Not affiliated with Texas State University.</p>
+  <div class="row"><div class="track"><div id="bar"></div></div><span id="pct">0%</span></div>
+  <div id="status" role="status" aria-live="polite">Loading</div>
+  <div class="keys">Click to look around · WASD to walk · hold Shift to sprint · Space to jump</div>
+</div>
+<script type="module" src="src/loading-screen.js"></script>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>
