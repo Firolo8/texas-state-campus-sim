@@ -68,7 +68,8 @@ async function main() {
 
   bar(0.6, 'buildings'); await tick();
   const buildings = buildBuildings(data, heightAt, new Set(Object.keys(landmarkIdMap)));
-  const landmarks = buildLandmarks(buildings.records, heightAt, landmarkIdMap, passages.placed);
+  const landmarks = buildLandmarks(buildings.records, heightAt, landmarkIdMap, passages.placed, content.scenery,
+    { places: content.places, areas: data.areas });
   scene.add(buildings.group, landmarks.group);
 
   bar(0.8, 'trees'); await tick();

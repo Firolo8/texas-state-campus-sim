@@ -8,7 +8,7 @@ export const DEFAULT_CAMPUS = 'texstate';
 
 const isNum = v => typeof v === 'number' && Number.isFinite(v);
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
-const empty = warnings => ({ spawn: null, places: {}, landmarks: {}, passages: [], colors: {}, warnings });
+const empty = warnings => ({ spawn: null, places: {}, landmarks: {}, passages: [], colors: {}, scenery: [], warnings });
 
 export function parseContent(json) {
   if (!isObj(json)) return empty(['content: not a JSON object']);
@@ -41,7 +41,14 @@ export function parseContent(json) {
   const colors = {};
   for (const [k, v] of Object.entries(isObj(json.colors) ? json.colors : {})) if (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)) colors[k] = v;
 
-  return { spawn, places, landmarks, passages, colors, warnings };
+  // landmarks placed at a point rather than replacing a building (the riverbank at Sewell Park)
+  const scenery = [];
+  for (const p of Array.isArray(json.scenery) ? json.scenery : []) {
+    if (isObj(p) && typeof p.landmark === 'string' && Array.isArray(p.at) && p.at.length === 2 && p.at.every(isNum)) scenery.push({ landmark: p.landmark, at: [p.at[0], p.at[1]] });
+    else warnings.push(`content: scenery ${JSON.stringify(p)} is malformed; skipped`);
+  }
+
+  return { spawn, places, landmarks, passages, colors, scenery, warnings };
 }
 
 export async function loadContent(name, fetchFn = fetch) {

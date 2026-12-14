@@ -8,10 +8,13 @@ import { palette, paint, solidMaterial } from '../look.js';
 import exampleTower from './example.js';
 import arch from './arch.js';
 import oldMain from './old-main.js';
+import alkek from './alkek.js';
+import lbj from './lbj.js';
+import sewellPark from './sewell-park.js';
 
 // Builders by name. A campus's content file says which map building each one replaces
 // ("landmarks": { "oldMain": "w45839122" }) or, for a walkway through a building, names it on the passage.
-export const BUILDERS = { exampleTower, arch, oldMain };
+export const BUILDERS = { exampleTower, arch, oldMain, alkek, lbj, sewellPark };
 const SAMPLE = { s4: 'exampleTower' }; // "Tower" in data/sample.json
 
 // map building id -> builder name, for every building a builder replaces (buildings.js skips these)
@@ -22,9 +25,10 @@ export function landmarkIds(content = {}) {
 }
 
 // placed: passages from passages.js applyPassages(); their landmark fills the gap between the building's two parts.
-export function buildLandmarks(records, heightAt, ids = SAMPLE, placed = []) {
+// scenery: content "scenery" items, built at a point. extra: what builders may read (content places, map areas).
+export function buildLandmarks(records, heightAt, ids = SAMPLE, placed = [], scenery = [], extra = {}) {
   const material = solidMaterial(), group = new THREE.Group(), built = [];
-  const ctx = { THREE, heightAt, palette, paint, mergeGeometries, material };
+  const ctx = { THREE, heightAt, palette, paint, mergeGeometries, material, ...extra };
   const run = (id, name, args) => {
     try {
       const obj = BUILDERS[name]({ ...ctx, ...args });
@@ -41,6 +45,7 @@ export function buildLandmarks(records, heightAt, ids = SAMPLE, placed = []) {
     const base = Math.min(...sides.map(r => r.base));
     run(p.building, p.landmark, { building: { id: p.building, name: p.name, h: p.h, base, top: base + p.h, rings: [] }, passage: p });
   }
+  for (const s of scenery) if (BUILDERS[s.landmark]) run(s.landmark, s.landmark, { at: s.at });
   let triangles = 0, drawCalls = 0;
   group.traverse(o => { if (o.isMesh) { drawCalls++; const g = o.geometry; triangles += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
   return { group, stats: { landmarks: built, drawCalls, triangles: Math.round(triangles) } };

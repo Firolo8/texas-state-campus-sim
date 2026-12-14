@@ -66,3 +66,10 @@ test('wall colours: only #rrggbb strings kept', () => {
   const c = parseContent({ spawn: { x: 0, z: 0 }, colors: { w1: '#e4dac8', w2: 'red', w3: 5, w4: '#ABCDEF' } });
   assert.deepEqual(c.colors, { w1: '#e4dac8', w4: '#ABCDEF' });
 });
+
+test('scenery: landmarks placed at a point (not replacing a building)', () => {
+  const c = parseContent({ spawn: { x: 0, z: 0 }, scenery: [{ landmark: 'sewellPark', at: [400, 50] }, { landmark: 5, at: [0, 0] }, { landmark: 'x', at: [1] }] });
+  assert.deepEqual(c.scenery, [{ landmark: 'sewellPark', at: [400, 50] }]);
+  assert.equal(c.warnings.length, 2);
+  assert.deepEqual(parseContent({ spawn: { x: 0, z: 0 } }).scenery, []);
+});
