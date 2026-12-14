@@ -64,6 +64,7 @@ export function buildTrees(data, heightAt, buildings, ground) {
   for (const a of data.areas) {
     if (a.k === 'wood') scatter(a.rings.map(toPts), 6, -0.35, 0.35);
     else if (a.k === 'park' || (a.k === 'grass' && data.trees.length === 0)) scatter(a.rings.map(toPts), 13, 0.25, 0.1);
+    else if (a.k === 'campus') scatter(a.rings.map(toPts), 15, 0.2, 0.05); // shade trees across campus grounds (few are mapped)
   }
 
   // one InstancedMesh per prototype per cell

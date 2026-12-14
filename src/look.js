@@ -11,29 +11,32 @@
 import * as THREE from 'three';
 
 export const palette = {
+  // Texas State, from reference photos (Wikimedia Commons: Old Main, Alkek, LBJ Student Center): warm buff and tan
+  // brick with cream trim, white concrete on the big modern blocks, red-brick plazas, salmon-red pitched roofs,
+  // dense dark live oaks, clear spring-fed river water and a high, deep-blue Texas sky.
   // buildings (extruded OSM footprints)
-  wall: '#ece6dc',        // walls; each building jitters its value a little around this
-  wallJitter: 0.05,
-  roof: '#c8cbcf',        // flat roofs
-  roofPitched: '#b7bac0', // hipped and gabled roofs
-  trim: '#f7f4ee',        // parapet / cornice band
-  base: '#d6cfc3',        // base course along the ground
-  glass: '#7d8a96',       // window glass
+  wall: '#dfcca9',        // buff brick; each building jitters its value a little around this
+  wallJitter: 0.09,       // wide enough that some read near-white (Alkek) and some deeper tan (LBJ)
+  roof: '#c9c3b8',        // flat roofs: pale concrete and gravel
+  roofPitched: '#a95a4c', // salmon-red pitched roofs, as on Old Main
+  trim: '#efe5d0',        // cream parapet / cornice band
+  base: '#b99c78',        // darker brick base course
+  glass: '#3e5266',       // blue-grey glass (LBJ's tall window bay)
   // ground paint
-  ground: '#b8c6a0', grass: '#a7c487', park: '#a0c083', wood: '#86a56f', pitch: '#9cc47e',
-  water: '#8fb7cc', path: '#e6e2da', road: '#c2c2c0', steps: '#dcd8cf', paving: '#d9d5cd',
-  // trees: crowns pick one of these, then jitter hue and value per tree
-  crowns: ['#8aac6c', '#7ca266', '#97b477'], conifer: '#6f9463', trunk: '#8c7d6b',
+  ground: '#97ab6a', grass: '#8cab5e', park: '#86a85a', wood: '#6b8c4a', pitch: '#7ea955',
+  water: '#5c9e9a', path: '#d8d0c2', road: '#9d9b97', steps: '#cdc3b2', paving: '#b88f78',
+  // trees: crowns pick one of these, then jitter hue and value per tree (live oaks, pecans; cypress by the river)
+  crowns: ['#5f8a3e', '#6e9645', '#557d38'], conifer: '#4d6e3a', trunk: '#6b5a48',
   // the player
   body: '#f0ebe2', accent: '#5b7fa8',
   // sky and light
-  skyTop: '#86b6e8', skyMid: '#b2d3f0', horizon: '#e2ebf2', horizonSun: '#f4efe4', sun: '#fff7e2',
-  sunElevation: 48, sunAzimuth: 215,     // degrees; azimuth from north, clockwise
-  sunTint: [1.0, 0.97, 0.92],             // lit = albedo * sunTint
-  shadeMul: [0.62, 0.68, 0.80],           // shade = albedo * shadeMul (cool, borrowed from the sky)
-  bounce: [0.08, 0.06, 0.04],             // warm light bounced off the ground onto walls
-  fog: [0.00022, 0.00008, 1 / 35, 0.9],   // distance density, height density, height falloff (1/m), max fog
-  fogDesat: 0.15,
+  skyTop: '#4e8fd8', skyMid: '#8bbce8', horizon: '#dbe7ef', horizonSun: '#f6eedd', sun: '#fff4dc',
+  sunElevation: 55, sunAzimuth: 215,     // degrees; azimuth from north, clockwise (a high afternoon sun)
+  sunTint: [1.0, 0.96, 0.89],             // lit = albedo * sunTint
+  shadeMul: [0.60, 0.66, 0.80],           // shade = albedo * shadeMul (cool, borrowed from the sky)
+  bounce: [0.09, 0.07, 0.04],             // warm light bounced off the ground onto walls
+  fog: [0.00018, 0.00006, 1 / 35, 0.85],  // distance density, height density, height falloff (1/m), max fog
+  fogDesat: 0.12,
 };
 
 const v3 = a => new THREE.Vector3(...a);
