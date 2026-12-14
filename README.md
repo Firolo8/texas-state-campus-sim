@@ -2,13 +2,15 @@
 
 A walkable 3D model of Texas State University's San Marcos campus in the browser: the real hill, Old Main on its
 crest, The Arch through Trauth-Huffman Hall, the Quad, Alkek, the LBJ Student Center and the San Marcos River at
-Sewell Park. Look at a building to see its name.
+Sewell Park. Look at a building to see its name. Grab a bike or scooter from a rack, or paddle a canoe from the
+Sewell Park dock.
 
 **Unofficial fan project. Not affiliated with, endorsed by or connected to Texas State University.** No university
 logos or mascot artwork are used.
 
 Run it locally: `python3 tools/serve.py 5390`, then open http://127.0.0.1:5390/ (details below). Controls: click to
-look around, WASD to walk, hold Shift to sprint, Space to jump.
+look around, WASD to walk, hold Shift to sprint, Space to jump, E to ride a bike or scooter, get in a canoe, or
+get off.
 
 Built on the campus toolkit from Stanford Simulator (https://stanfordsimulator.com/skill, MIT licence). Map data
 © OpenStreetMap contributors (ODbL); elevation from the USGS 3D Elevation Program; three.js (MIT) vendored in
