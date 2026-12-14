@@ -375,5 +375,52 @@
       "movedAtLeast": 45,
       "onWater": false
     }
+  },
+  {
+    "name": "pet-close",
+    "at": [
+      -351.2,
+      96.4
+    ],
+    "yaw": 0.169,
+    "keys": [
+      [
+        "KeyX",
+        2000
+      ]
+    ],
+    "petCam": 3
+  },
+  {
+    "name": "pet-walk",
+    "at": [
+      -351.2,
+      96.4
+    ],
+    "yaw": 0.169,
+    "keys": [
+      [
+        "KeyW",
+        2000
+      ]
+    ],
+    "hold": "KeyW",
+    "snapFrames": 1,
+    "petCam": 3
+  },
+  {
+    "name": "pet-face",
+    "at": [
+      -351.2,
+      96.4
+    ],
+    "yaw": 0.169,
+    "keys": [
+      [
+        "KeyX",
+        2000
+      ]
+    ],
+    "petCam": -2
   }
 ]

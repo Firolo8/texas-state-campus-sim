@@ -86,7 +86,13 @@ try {
       if (e.movedAtLeast !== undefined && !(moved >= e.movedAtLeast)) fails.push(`movedAtLeast: ${moved.toFixed(1)} < ${e.movedAtLeast}`);
       if (e.onWater !== undefined && t.vehicles.onWater(p.x, p.z) !== e.onWater) fails.push(`onWater: ${!e.onWater}`);
       if (e.outsideFootprints && t.vehicles.inFootprint(p.x, p.z)) fails.push(`outsideFootprints: inside a building at ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
-      const out = s.noSnap ? 'checked' : await t.snap(s.name, 30);
+      if (s.petCam) { // a free camera petCam metres in front of the bobcat, at its height, looking at it
+        const q = t.pet.pos, h = t.player.state.yaw;
+        t.freeCam = { pos: [q.x - Math.sin(h) * s.petCam * 0.7 + Math.cos(h) * s.petCam * 0.7, q.y + 0.9, q.z - Math.cos(h) * s.petCam * 0.7 - Math.sin(h) * s.petCam * 0.7], at: [q.x, q.y + 0.4, q.z] };
+      }
+      if (s.hold) dispatchEvent(new KeyboardEvent('keydown', { code: s.hold })); // keep moving while the picture is taken
+      const out = s.noSnap ? 'checked' : await t.snap(s.name, s.snapFrames ?? 30);
+      if (s.hold) dispatchEvent(new KeyboardEvent('keyup', { code: s.hold }));
       t.freeCam = null;
       return { out, fails };
     }, s);

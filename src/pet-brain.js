@@ -12,7 +12,7 @@ export function newPet(x, z, y) {
 
 const free = (world, x, z, y) => !world.blocked(x, z, y) && !world.wet(x, z);
 
-function reappear(pet, p, world) {
+export function reappear(pet, p, world) {
   const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
   const spots = [[p.x - fx * PET.behind + rx * PET.side, p.z - fz * PET.behind + rz * PET.side],
     [p.x - rx * 1.2, p.z - rz * 1.2], [p.x + rx * 1.2, p.z + rz * 1.2], [p.x - fx * 1.2, p.z - fz * 1.2]];

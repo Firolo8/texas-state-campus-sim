@@ -10,10 +10,10 @@
 //   toolkit.info                          what was built: counts, triangles, draw calls, landmarks
 // Keep these out of the shipped build if you like, but keep them while you build: you cannot judge what you
 // cannot snapshot or measure.
-export function installDebug({ renderer, frame, player, heightAt, info, vehicles }) {
+export function installDebug({ renderer, frame, player, heightAt, info, vehicles, pet }) {
   const step = (n = 1) => { for (let i = 0; i < n; i++) frame(1 / 30); };
   window.toolkit = {
-    info, renderer, player, heightAt, vehicles, step, freeCam: null,
+    info, renderer, player, heightAt, vehicles, pet, step, freeCam: null,
     go: (x, z) => { player.go(x, z); step(2); return [x, +heightAt(x, z).toFixed(2), z]; },
     look: (yaw, pitch) => { player.look(yaw, pitch); step(2); },
     async snap(name = 'snap', frames = 30) {

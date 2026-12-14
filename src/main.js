@@ -12,6 +12,7 @@ import { buildTrees } from './trees.js';
 import { buildSky } from './sky.js';
 import { createPlayer } from './player.js';
 import { buildVehicles } from './vehicles.js';
+import { createPet } from './pet.js';
 import { makeWaterTest, makePathTest } from './water.js';
 import { installDebug } from './debug.js';
 import { landmarkIds, buildLandmarks } from './landmarks/index.js';
@@ -82,9 +83,12 @@ async function main() {
   bar(0.95, 'world'); await tick();
   const player = createPlayer({ camera, dom: canvas, heightAt, buildings });
   scene.add(player.rig);
-  const vehicles = buildVehicles({ content, heightAt, buildings, onWater: makeWaterTest(data.areas), onPath: makePathTest(data.paths), player });
+  const onWater = makeWaterTest(data.areas), onPath = makePathTest(data.paths);
+  const vehicles = buildVehicles({ content, heightAt, buildings, onWater, onPath, player });
   scene.add(vehicles.group);
   for (const w of vehicles.warnings) console.warn(w);
+  const pet = createPet({ player, vehicles, heightAt, buildings, onWater, onPath }); // the bobcat; reappears beside the spawn on the first frame
+  scene.add(pet.group);
   // spawn where the content file says, else at the origin or the nearest point outside every building (spiral)
   if (content.spawn) { player.go(content.spawn.x, content.spawn.z); player.look(content.spawn.yaw); }
   else for (let k = 0, a = 0; k < 400; k++, a += 0.7) {
@@ -112,6 +116,7 @@ async function main() {
 
   const frame = dt => {
     player.update(dt);
+    pet.update(dt);
     const fc = window.toolkit?.freeCam; // debug: a free camera { pos: [x, y, z], at: [x, y, z] }
     if (fc) { camera.position.set(...fc.pos); camera.lookAt(...fc.at); }
     sky.update(camera.position); trees.update(camera.position);
@@ -119,8 +124,8 @@ async function main() {
     if ($('prompt').textContent !== player.prompt) $('prompt').textContent = player.prompt;
     renderer.render(scene, camera);
   };
-  const info = { name, content, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats, vehicles: vehicles.stats };
-  installDebug({ renderer, frame, player, heightAt, info, vehicles });
+  const info = { name, content, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats, vehicles: vehicles.stats, pet: pet.stats };
+  installDebug({ renderer, frame, player, heightAt, info, vehicles, pet });
   console.info('toolkit: built', info);
 
   let last = performance.now();
