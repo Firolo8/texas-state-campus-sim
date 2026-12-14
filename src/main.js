@@ -12,7 +12,7 @@ import { buildTrees } from './trees.js';
 import { buildSky } from './sky.js';
 import { createPlayer } from './player.js';
 import { buildVehicles } from './vehicles.js';
-import { makeWaterTest } from './water.js';
+import { makeWaterTest, makePathTest } from './water.js';
 import { installDebug } from './debug.js';
 import { landmarkIds, buildLandmarks } from './landmarks/index.js';
 import { toPts, inside, area, firstAlong } from './geom.js';
@@ -82,7 +82,7 @@ async function main() {
   bar(0.95, 'world'); await tick();
   const player = createPlayer({ camera, dom: canvas, heightAt, buildings });
   scene.add(player.rig);
-  const vehicles = buildVehicles({ content, heightAt, buildings, onWater: makeWaterTest(data.areas), player });
+  const vehicles = buildVehicles({ content, heightAt, buildings, onWater: makeWaterTest(data.areas), onPath: makePathTest(data.paths), player });
   scene.add(vehicles.group);
   for (const w of vehicles.warnings) console.warn(w);
   // spawn where the content file says, else at the origin or the nearest point outside every building (spiral)

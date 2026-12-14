@@ -51,6 +51,7 @@ try {
     const res = await page.evaluate(async s => {
       const t = window.toolkit, fails = [];
       if (!s.continue) { // "continue": carry on from where the previous shot left the player
+        t.vehicles?.reset(); // a fresh shot starts on foot
         t.freeCam = s.freeCam || null;
         const at = s.at || (s.place && t.info.content?.places?.[s.place]);
         if (s.place && !at) return { out: 'skipped', fails: [`no place "${s.place}" in the content file`] };

@@ -54,12 +54,14 @@ export function vehicleModels() {
 }
 
 // world: { heightAt, buildings (grid of { rings, top }), onWater(x, z) }
-export function buildVehicles({ content, heightAt, buildings, onWater, player }) {
+export function buildVehicles({ content, heightAt, buildings, onWater, onPath = () => false, player }) {
   const material = solidMaterial(), models = vehicleModels(), group = new THREE.Group(), list = [], warnings = [];
   group.name = 'vehicles';
   const inFootprint = (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z));
   const blocked = (x, z, r) => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([a, b]) => inFootprint(x + a, z + b));
-  const world = { heightAt, blocked, onWater };
+  // bikes and scooters: water under a road or path is a bridge, so it counts as land; canoes use the plain water test
+  const wet = (x, z) => onWater(x, z) && !onPath(x, z);
+  const landWorld = { heightAt, blocked, onWater: wet }, waterWorld = { heightAt, blocked, onWater };
 
   const add = (kind, x, z, heading) => {
     const mesh = new THREE.Mesh(models[kind], material);
@@ -95,12 +97,12 @@ export function buildVehicles({ content, heightAt, buildings, onWater, player })
   // ---- riding
   let riding = null;
   const st = player.state;
-  const landFree = (x, z) => !onWater(x, z) && !blocked(x, z, 0.4);
+  const landFree = (x, z) => !wet(x, z) && !blocked(x, z, 0.4);
   const spotFor = v => dismountSpot(v.x, v.z, v.heading, landFree);
   const seat = v => { player.pos.set(v.x, heightAt(v.x, v.z) + SEAT[v.kind], v.z); st.yaw = v.heading; };
   const controller = v => ({
     update(dt, input) {
-      const n = step(v, input, dt, KINDS[v.kind], world);
+      const n = step(v, input, dt, KINDS[v.kind], v.kind === 'canoe' ? waterWorld : landWorld);
       v.x = n.x; v.z = n.z; v.heading = n.heading; v.speed = n.speed;
       place(v); seat(v);
       // the camera swings round behind the vehicle while it moves
@@ -131,7 +133,8 @@ export function buildVehicles({ content, heightAt, buildings, onWater, player })
   return {
     group, list, warnings, onWater, inFootprint,
     get riding() { return riding; },
-    // debug/checker: move a vehicle (only while nobody rides it)
+    // debug/checker: get off wherever the vehicle is (no safety checks), and move a vehicle nobody rides
+    reset() { if (!riding) return; riding.speed = 0; riding = null; st.ride = null; player.modes.exit(); },
     put(id, x, z, heading) { const v = list[id]; if (!v || v === riding) return false; Object.assign(v, { x, z, heading, speed: 0 }); place(v); return true; },
     stats: { vehicles: list.length, drawCalls: group.children.length, triangles: Math.round(triangles) },
   };

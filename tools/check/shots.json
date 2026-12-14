@@ -345,5 +345,35 @@
     ],
     "yaw": 2.385,
     "pitch": -0.35
+  },
+  {
+    "name": "ride-bridge",
+    "at": [
+      417.1,
+      -34
+    ],
+    "vehicle": {
+      "kind": "bike",
+      "put": [
+        417.1,
+        -34,
+        -1.476
+      ]
+    },
+    "keys": [
+      [
+        "KeyE",
+        100
+      ],
+      [
+        "KeyW",
+        6000
+      ]
+    ],
+    "expect": {
+      "mode": "bike",
+      "movedAtLeast": 45,
+      "onWater": false
+    }
   }
 ]

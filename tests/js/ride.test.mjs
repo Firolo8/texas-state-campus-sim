@@ -44,3 +44,18 @@ test('water test: inside a water area, not in a hole, not elsewhere', () => {
   const on = makeWaterTest([{ k: 'water', rings: [ring, hole] }, { k: 'grass', rings: [[20, 0, 30, 0, 30, 10, 20, 10]] }]);
   assert.deepEqual([on(2, 2), on(5, 5), on(25, 5), on(50, 50)], [true, false, false, false]);
 });
+
+// review finding: roads and paths are painted over water (bridges); land vehicles must be able to cross on them
+import { makePathTest } from '../../src/water.js';
+const strip = [{ k: 'water', rings: [[-100, -30, 100, -30, 100, -20, -100, -20]] }]; // a river 10 m wide across the way
+const road = [{ k: 'road', w: 8, p: [0, 0, 0, -60] }]; // a road heading north over it
+test('path test: on the road, not beside it', () => {
+  const on = makePathTest(road);
+  assert.deepEqual([on(0, -25), on(3.9, -25), on(5, -25), on(0, -70)], [true, true, false, false]);
+});
+test('a bike crosses the river on a bridge, but not off the road', () => {
+  const water = makeWaterTest(strip), onPath = makePathTest(road);
+  const land = { ...world, onWater: (x, z) => water(x, z) && !onPath(x, z) };
+  assert.ok(run('bike', W, 5, land).z < -40); // over the bridge
+  assert.ok(run('bike', W, 5, land, { x: 10, z: 0, heading: 0, speed: 0 }).z >= -20); // beside the bridge: stops at the bank
+});
