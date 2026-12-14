@@ -52,3 +52,17 @@ test('fetches the campus content file by name', async () => {
   await loadContent('tex state', async u => { url = u; return { ok: false, status: 404 }; });
   assert.equal(url, 'data/tex%20state-content.json');
 });
+
+test('passages parse; malformed ones are dropped with a warning', () => {
+  const ok = { building: 'w1', at: [1, 2], angle: -1.7, width: 11, landmark: 'arch' };
+  const c = parseContent({ spawn: { x: 0, z: 0 }, passages: [ok, { building: 'w2', at: [1], angle: 0, width: 5 }, { building: 'w3', at: [0, 0], angle: 0, width: -1 }] });
+  assert.deepEqual(c.passages, [ok]);
+  assert.equal(c.warnings.length, 2);
+});
+
+test('passages default to an empty list', () => assert.deepEqual(parseContent({ spawn: { x: 0, z: 0 } }).passages, []));
+
+test('wall colours: only #rrggbb strings kept', () => {
+  const c = parseContent({ spawn: { x: 0, z: 0 }, colors: { w1: '#e4dac8', w2: 'red', w3: 5, w4: '#ABCDEF' } });
+  assert.deepEqual(c.colors, { w1: '#e4dac8', w4: '#ABCDEF' });
+});

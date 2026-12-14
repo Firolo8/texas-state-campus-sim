@@ -37,7 +37,8 @@ function prototypes() {
   const trunk = new THREE.Color(palette.trunk), white = new THREE.Color(1, 1, 1);
   const stem = h => part(new THREE.CylinderGeometry(0.14, 0.22, h, 6).translate(0, h / 2, 0), trunk, 0);
   const blob = (r, x, y, z) => part(new THREE.IcosahedronGeometry(r, 1).scale(1, 0.85, 1).translate(x, y, z), white, 1, new THREE.Vector3(0, 4.0, 0));
-  const broad = mergeGeometries([stem(3.2), blob(2.5, 0, 4.4, 0), blob(1.7, 1.3, 3.6, 0.6), blob(1.6, -1.1, 3.8, -0.7)]);
+  // a live oak: short heavy trunk, low wide crown (about 10 m tall and 12 m across at scale 1)
+  const broad = mergeGeometries([stem(4.4), blob(3.6, 0, 7.0, 0), blob(3.0, 2.8, 6.0, 1.0), blob(2.8, -2.6, 6.1, -1.2), blob(2.6, 0.6, 6.5, -2.9), blob(2.4, -0.9, 6.2, 2.8)]);
   const cone = (r, h, y) => part(new THREE.ConeGeometry(r, h, 7).translate(0, y, 0), white, 1);
   const conifer = mergeGeometries([stem(2), cone(2.2, 3.6, 3.2), cone(1.7, 3.0, 5.0), cone(1.1, 2.4, 6.7)]);
   return [broad, conifer];
@@ -81,7 +82,7 @@ export function buildTrees(data, heightAt, buildings, ground) {
     if (!list.length) return;
     const mesh = new THREE.InstancedMesh(protos[kind], material, list.length);
     list.forEach(([x, z], i) => {
-      const s = 0.75 + r() * 0.55;
+      const s = kind ? 0.75 + r() * 0.55 : 0.85 + r() * 0.5; // oaks 8.5-13.5 m
       q.setFromAxisAngle(up, r() * Math.PI * 2);
       m4.compose(new THREE.Vector3(x, heightAt(x, z) - 0.15, z), q, new THREE.Vector3(s, s * (0.9 + r() * 0.25), s));
       mesh.setMatrixAt(i, m4);

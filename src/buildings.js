@@ -141,7 +141,8 @@ export function buildBuildings(data, heightAt, skip = new Set()) {
     const key = `${Math.floor((x0 + x1) / 2 / CHUNK)},${Math.floor((z0 + z1) / 2 / CHUNK)}`;
     if (!chunks.has(key)) chunks.set(key, new Batch());
     const B = chunks.get(key), j = hash(b.id);
-    const wall = new THREE.Color().setHSL(hsl.h, hsl.s, hsl.l + (j - 0.5) * 2 * palette.wallJitter).toArray();
+    const wall = b.wall ? new THREE.Color(b.wall).toArray() // a colour set in the content file
+      : new THREE.Color().setHSL(hsl.h, hsl.s, hsl.l + (j - 0.5) * 2 * palette.wallJitter).toArray();
     // facade grammar: floor height from levels, window size and rhythm varied per building
     const small = SMALL.has(b.kind), fh = b.lv ? Math.min(5, Math.max(2.8, (b.h - 1.5) / b.lv)) : small ? 2.9 : 3.6;
     const ww = small ? 1.0 : 1.2 + hash(b.id + 'w') * 0.8, style = [fh, ww, ww + (small ? 1.8 : 1.1 + hash(b.id + 'b') * 1.4), 0];

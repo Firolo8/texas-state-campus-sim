@@ -6,24 +6,42 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { palette, paint, solidMaterial } from '../look.js';
 import exampleTower from './example.js';
+import arch from './arch.js';
+import oldMain from './old-main.js';
 
-export const LANDMARKS = {
-  s4: exampleTower, // "Tower" in data/sample.json. Add yours: w123456789: myLibrary,
-};
+// Builders by name. A campus's content file says which map building each one replaces
+// ("landmarks": { "oldMain": "w45839122" }) or, for a walkway through a building, names it on the passage.
+export const BUILDERS = { exampleTower, arch, oldMain };
+const SAMPLE = { s4: 'exampleTower' }; // "Tower" in data/sample.json
 
-export function buildLandmarks(records, heightAt) {
+// map building id -> builder name, for every building a builder replaces (buildings.js skips these)
+export function landmarkIds(content = {}) {
+  const ids = { ...SAMPLE };
+  for (const [name, id] of Object.entries(content.landmarks || {})) if (id && BUILDERS[name]) ids[id] = name;
+  return ids;
+}
+
+// placed: passages from passages.js applyPassages(); their landmark fills the gap between the building's two parts.
+export function buildLandmarks(records, heightAt, ids = SAMPLE, placed = []) {
   const material = solidMaterial(), group = new THREE.Group(), built = [];
-  for (const rec of records) {
-    const build = LANDMARKS[rec.id];
-    if (!build) continue;
+  const ctx = { THREE, heightAt, palette, paint, mergeGeometries, material };
+  const run = (id, name, args) => {
     try {
-      const obj = build({ THREE, building: rec, heightAt, palette, paint, mergeGeometries, material });
-      obj.name = `landmark:${rec.id}`;
+      const obj = BUILDERS[name]({ ...ctx, ...args });
+      obj.name = `landmark:${id}`;
       group.add(obj);
-      built.push(rec.id);
-    } catch (e) { console.warn(`landmark ${rec.id} failed to build:`, e); } // a silent failure is easy to miss: check toolkit.info.landmarks
+      built.push(id);
+    } catch (e) { console.warn(`landmark ${id} failed to build:`, e); } // a silent failure is easy to miss: check toolkit.info.landmarks
+  };
+  for (const rec of records) if (ids[rec.id]) run(rec.id, ids[rec.id], { building: rec });
+  for (const p of placed) {
+    if (!BUILDERS[p.landmark]) continue;
+    const sides = records.filter(r => r.id.startsWith(`${p.building}:`));
+    if (!sides.length) continue;
+    const base = Math.min(...sides.map(r => r.base));
+    run(p.building, p.landmark, { building: { id: p.building, name: p.name, h: p.h, base, top: base + p.h, rings: [] }, passage: p });
   }
   let triangles = 0, drawCalls = 0;
   group.traverse(o => { if (o.isMesh) { drawCalls++; const g = o.geometry; triangles += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
-  return { group, stats: { landmarks: built, drawCalls, triangles } };
+  return { group, stats: { landmarks: built, drawCalls, triangles: Math.round(triangles) } };
 }

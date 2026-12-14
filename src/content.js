@@ -8,7 +8,7 @@ export const DEFAULT_CAMPUS = 'texstate';
 
 const isNum = v => typeof v === 'number' && Number.isFinite(v);
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
-const empty = warnings => ({ spawn: null, places: {}, landmarks: {}, warnings });
+const empty = warnings => ({ spawn: null, places: {}, landmarks: {}, passages: [], colors: {}, warnings });
 
 export function parseContent(json) {
   if (!isObj(json)) return empty(['content: not a JSON object']);
@@ -28,7 +28,20 @@ export function parseContent(json) {
     if (typeof v === 'string' || v === null) landmarks[k] = v;
   }
 
-  return { spawn, places, landmarks, warnings };
+  // walkways through a building (src/passages.js): { building, at: [x, z], angle (radians), width (m), landmark }
+  const passages = [];
+  for (const p of Array.isArray(json.passages) ? json.passages : []) {
+    const ok = isObj(p) && typeof p.building === 'string' && Array.isArray(p.at) && p.at.length === 2 && p.at.every(isNum)
+      && isNum(p.angle) && isNum(p.width) && p.width > 0 && (p.landmark === undefined || p.landmark === null || typeof p.landmark === 'string');
+    if (ok) passages.push({ building: p.building, at: [p.at[0], p.at[1]], angle: p.angle, width: p.width, landmark: p.landmark ?? null });
+    else warnings.push(`content: passage ${JSON.stringify(p)} is malformed; skipped`);
+  }
+
+  // per-building wall colours (OSM id -> '#rrggbb'), for buildings people recognise by their colour
+  const colors = {};
+  for (const [k, v] of Object.entries(isObj(json.colors) ? json.colors : {})) if (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)) colors[k] = v;
+
+  return { spawn, places, landmarks, passages, colors, warnings };
 }
 
 export async function loadContent(name, fetchFn = fetch) {

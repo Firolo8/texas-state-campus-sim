@@ -12,8 +12,9 @@ import { buildTrees } from './trees.js';
 import { buildSky } from './sky.js';
 import { createPlayer } from './player.js';
 import { installDebug } from './debug.js';
-import { LANDMARKS, buildLandmarks } from './landmarks/index.js';
-import { toPts, inside, area } from './geom.js';
+import { landmarkIds, buildLandmarks } from './landmarks/index.js';
+import { toPts, inside, area, firstAlong } from './geom.js';
+import { applyPassages } from './passages.js';
 import { DEFAULT_CAMPUS, loadContent } from './content.js';
 import { loading, fail } from './loading-screen.js';
 
@@ -46,6 +47,11 @@ async function main() {
   const data = await load(name);
   const content = await contentP;
   content.warnings.forEach(w => console.warn(w));
+  // walkways through buildings (The Arch) split their building; per-building wall colours from the content file
+  const passages = applyPassages(data.buildings, content.passages);
+  passages.warnings.forEach(w => console.warn(w));
+  data.buildings = passages.buildings.map(b => { const c = content.colors[b.id.split(':')[0]]; return c ? { ...b, wall: c } : b; });
+  const landmarkIdMap = landmarkIds(content);
   const credits = data.credits || [];
   $('credit').textContent = [...(credits.some(c => c.includes('OpenStreetMap')) ? [] : ['© OpenStreetMap contributors']), ...credits].join(' · ');
 
@@ -59,8 +65,8 @@ async function main() {
   scene.add(buildTerrain(field, ground.texture));
 
   bar(0.6, 'buildings'); await tick();
-  const buildings = buildBuildings(data, heightAt, new Set(Object.keys(LANDMARKS)));
-  const landmarks = buildLandmarks(buildings.records, heightAt);
+  const buildings = buildBuildings(data, heightAt, new Set(Object.keys(landmarkIdMap)));
+  const landmarks = buildLandmarks(buildings.records, heightAt, landmarkIdMap, passages.placed);
   scene.add(buildings.group, landmarks.group);
 
   bar(0.8, 'trees'); await tick();
@@ -78,13 +84,16 @@ async function main() {
     if (!buildings.grid.at(x, z).some(b => inside(b.rings, x, z))) { player.go(x, z); break; }
   }
 
-  // place names: the smallest named area under the player, at most 4 times a second
+  // place names, at most 4 times a second: the building you are looking at (within 160 m, so you learn what things
+  // are), else the smallest named area you are standing in
   const named = data.areas.filter(a => a.name).map(a => ({ name: a.name, rings: a.rings.map(toPts) })).map(a => ({ ...a, size: Math.abs(area(a.rings[0])) })).sort((a, b) => a.size - b.size);
+  const view = new THREE.Vector3();
   let placeAt = 0;
   const place = t => {
     if (t - placeAt < 250) return; placeAt = t;
-    const p = player.pos, b = buildings.grid.at(p.x, p.z).find(b => b.name && inside(b.rings, p.x, p.z));
-    $('place').textContent = b?.name || named.find(a => inside(a.rings, p.x, p.z))?.name || '';
+    const p = player.pos; camera.getWorldDirection(view);
+    const seen = firstAlong(buildings.grid, p.x, p.z, view.x, view.z);
+    $('place').textContent = seen?.name || named.find(a => inside(a.rings, p.x, p.z))?.name || '';
   };
 
   const resize = () => {

@@ -53,3 +53,16 @@ export function closest(px, pz, ax, az, bx, bz) {
   const x = ax + dx * t, z = az + dz * t;
   return [x, z, (px - x) ** 2 + (pz - z) ** 2];
 }
+
+// The first footprint met walking from (x, z) along (dx, dz), up to `max` metres in `step` m steps, or null. Used for
+// the "what am I looking at" label; an unnamed building in the way still counts, so names never show through walls.
+export function firstAlong(grid, x, z, dx, dz, max = 160, step = 2) {
+  const len = Math.hypot(dx, dz);
+  if (!len) return null;
+  for (let d = step; d <= max; d += step) {
+    const px = x + dx / len * d, pz = z + dz / len * d;
+    const hit = grid.at(px, pz).find(b => inside(b.rings, px, pz));
+    if (hit) return hit;
+  }
+  return null;
+}
