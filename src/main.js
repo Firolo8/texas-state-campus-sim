@@ -17,6 +17,7 @@ import { toPts, inside, area, firstAlong } from './geom.js';
 import { applyPassages } from './passages.js';
 import { DEFAULT_CAMPUS, loadContent } from './content.js';
 import { loading, fail } from './loading-screen.js';
+import { downloadFraction } from './loading.js';
 
 const $ = id => document.getElementById(id);
 const bar = (real, stage) => loading.stage(stage, real);
@@ -29,12 +30,13 @@ async function load(name) { // streamed, so the bar moves while the file downloa
     console.error(`data/${name}.json not loaded: run tools/fetch_campus.py first (see README)`);
     fail(`Couldn't load the campus "${name}". Check the link and try again.`);
   }
-  const total = +res.headers.get('Content-Length') || 0, reader = res.body.getReader(), parts = [];
+  const total = +res.headers.get('Content-Length') || 0, encoding = res.headers.get('Content-Encoding'), reader = res.body.getReader(), parts = [];
   for (let got = 0; ;) {
     const { done, value } = await reader.read();
     if (done) break;
     parts.push(value); got += value.length;
-    if (total) bar(0.4 * got / total, 'download');
+    const f = downloadFraction(got, total, encoding);
+    if (f !== null) bar(0.4 * f, 'download'); // unknown size: the bar keeps cruising toward the next stage
   }
   return JSON.parse(await new Blob(parts).text());
 }

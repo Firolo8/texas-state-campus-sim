@@ -89,10 +89,32 @@ class AtomicWrite(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, \
              mock.patch.object(fc, 'OUT', tmp), mock.patch.object(fc, 'overpass', side_effect=fake), \
              mock.patch.object(sys, 'argv', ['fetch_campus.py', '--name', 't', '--bbox', '0,0,0.001,0.001', '--flat',
-                                             '--overpass', 'https://mirror.example/api/interpreter']):
+                                             '--overpass', 'https://mirror.example/api/interpreter', '--allow-empty']):
             fc.main()
             self.assertEqual(seen['url'], 'https://mirror.example/api/interpreter')
             self.assertEqual(sorted(os.listdir(tmp)), ['t.json'])
+
+
+class OverpassErrors(unittest.TestCase):
+    def test_runtime_error_remark_raises(self):
+        bad = {'remark': 'runtime error: Query timed out in "query" at line 3 after 91 seconds.', 'elements': [{'type': 'way', 'id': 1, 'nodes': [1, 2]}]}
+        with mock.patch.object(fc, 'http', return_value=bad):
+            with self.assertRaises(RuntimeError):
+                fc.overpass(0, 0, 0.001, 0.001)
+
+    def test_harmless_remark_passes(self):
+        ok = {'remark': 'note: area data is from yesterday', 'elements': []}
+        with mock.patch.object(fc, 'http', return_value=ok):
+            self.assertEqual(fc.overpass(0, 0, 0.001, 0.001), ok)
+
+    def test_zero_buildings_never_replaces_a_campus(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(fc, 'OUT', tmp), \
+             mock.patch.object(fc, 'overpass', return_value={'elements': []}), \
+             mock.patch.object(sys, 'argv', ['fetch_campus.py', '--name', 't', '--bbox', '0,0,0.001,0.001', '--flat']):
+            open(os.path.join(tmp, 't.json'), 'w').write('{"good": true}')
+            with self.assertRaises(SystemExit):
+                fc.main()
+            self.assertEqual(open(os.path.join(tmp, 't.json')).read(), '{"good": true}')
 
 
 def fake_usgs(drop=None, shuffle=True):
@@ -148,7 +170,7 @@ class Smoothing(unittest.TestCase):
             return {'buildings': [], 'paths': [], 'areas': [], 'trees': []}
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(fc, 'OUT', tmp), \
              mock.patch.object(fc, 'overpass', return_value={'elements': []}), mock.patch.object(fc, 'bake', side_effect=fake_bake), \
-             mock.patch.object(sys, 'argv', ['fetch_campus.py', '--name', 't', '--bbox', '0,0,0.001,0.001', '--dem', 'usgs']):
+             mock.patch.object(sys, 'argv', ['fetch_campus.py', '--name', 't', '--bbox', '0,0,0.001,0.001', '--dem', 'usgs', '--allow-empty']):
             fc.main()
             credits = json.load(open(os.path.join(tmp, 't.json')))['credits']
         self.assertIs(seen['fn'], fc.usgs_grid)

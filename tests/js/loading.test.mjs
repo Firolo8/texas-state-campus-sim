@@ -65,3 +65,15 @@ test('real captions: every stage has at least 3, including the author\'s', () =>
   const all = Object.values(CAPTIONS).flat();
   for (const c of ['Loading the hills', 'Building Alkek stairs', 'Filling the river']) assert.ok(all.includes(c), c);
 });
+
+import { downloadFraction } from '../../src/loading.js';
+
+test('download fraction: plain responses use Content-Length', () => assert.equal(downloadFraction(50, 200, null), 0.25));
+test('download fraction: compressed responses are unknown (length is the compressed size)', () => {
+  assert.equal(downloadFraction(150000, 58600, 'gzip'), null);
+  assert.equal(downloadFraction(10, 100, 'identity'), 0.1);
+});
+test('download fraction: never above 1, unknown without a length', () => {
+  assert.equal(downloadFraction(300, 200, null), 1);
+  assert.equal(downloadFraction(300, 0, null), null);
+});

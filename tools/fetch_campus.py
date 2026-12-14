@@ -203,7 +203,10 @@ out body;
 >;
 out skel qt;"""
     print('Overpass: one query for the bbox ...', flush=True)
-    return http(url, urllib.parse.urlencode({'data': q}).encode())
+    res = http(url, urllib.parse.urlencode({'data': q}).encode())
+    # an overloaded server can answer 200 with a truncated result and a remark saying why: never bake that
+    if 'error' in str(res.get('remark', '')).lower(): raise RuntimeError(f"Overpass: {res['remark']}")
+    return res
 
 def elevation_grid(proj, x0, z0, dx, dz, nx, nz):
     """Heights on a regular grid in local metres, rows along +z. Returns None if the service is unreachable."""
@@ -438,6 +441,7 @@ def main():
                     help='elevation source: openmeteo (worldwide 90 m surface model, smoothed) or usgs (US only, bare earth)')
     ap.add_argument('--flat', action='store_true', help='skip elevation, flat ground')
     ap.add_argument('--overpass', default=OVERPASS, help=f'Overpass API URL (default {OVERPASS}); try a mirror if busy')
+    ap.add_argument('--allow-empty', action='store_true', help='write the file even if no buildings came back')
     ap.add_argument('--demo', action='store_true', help='write the synthetic data/sample.json (no network)')
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
@@ -459,6 +463,8 @@ def main():
         data = bake(osm, proj, [round(v, 6) for v in (s, w, n, e)], a.name, grid, heights, smooth=a.dem != 'usgs')
         if a.dem == 'usgs' and not a.flat: data['credits'] = [CREDITS[0], USGS_CREDIT]
         name = a.name
+    if not data['buildings'] and not a.demo and not a.allow_empty:
+        sys.exit('ERROR: no buildings came back (server trouble?); kept the existing file. Retry, or --allow-empty.')
     path = os.path.join(OUT, f'{name}.json')
     with open(path + '.tmp', 'w') as f: json.dump(data, f, separators=(',', ':'), ensure_ascii=False)
     os.replace(path + '.tmp', path)  # never leave a half-written campus behind

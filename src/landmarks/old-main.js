@@ -69,8 +69,10 @@ export default function oldMain({ THREE, building, paint, mergeGeometries, mater
 function hipped(THREE, l, w, rise, gable = false) {
   const hx = gable ? l / 2 : Math.max(0, l / 2 - w / 2), y = rise;
   const P = [[-l / 2, 0, -w / 2], [l / 2, 0, -w / 2], [l / 2, 0, w / 2], [-l / 2, 0, w / 2], [-hx, y, 0], [hx, y, 0]];
-  // long slopes, then the ends (sloped hips, or vertical gable triangles when hx = l / 2); wound to face outward
-  const F = [[0, 4, 5], [0, 5, 1], [2, 5, 4], [2, 4, 3], [1, 5, 2], [3, 4, 0]];
+  // long slopes, then the sloped hip ends; wound to face outward. A gable roof has no end faces: its ends are the
+  // brick gable walls (with their round windows), which a roof-coloured triangle would cover up.
+  const F = [[0, 4, 5], [0, 5, 1], [2, 5, 4], [2, 4, 3]];
+  if (!gable) F.push([1, 5, 2], [3, 4, 0]);
   const pos = [];
   for (const f of F) for (const i of f) pos.push(...P[i]);
   const g = new THREE.BufferGeometry();

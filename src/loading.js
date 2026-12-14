@@ -58,3 +58,10 @@ export class LoadingBar {
     };
   }
 }
+
+// How much of a download has arrived, 0..1, or null when it cannot be known. A compressed response's Content-Length
+// is the compressed size while the reader counts decoded bytes (GitHub Pages gzips JSON), so it would overshoot.
+export function downloadFraction(got, total, encoding) {
+  if (!total || (encoding && encoding !== 'identity')) return null;
+  return Math.min(1, got / total);
+}
