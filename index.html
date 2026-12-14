@@ -32,13 +32,16 @@
   #place { top: 12px; left: 50%; transform: translateX(-50%); font-size: 15px; }
   #place:empty { display: none; }
   #hint { left: 12px; bottom: 12px; opacity: .8; }
+  #prompt { left: 50%; bottom: 56px; transform: translateX(-50%); font-size: 15px; background: rgb(255 255 255 / .85); }
+  #prompt:empty { display: none; }
   #credit { right: 0; bottom: 0; border-radius: 4px 0 0 0; font-size: 11px; }
 </style>
 </head>
 <body>
 <canvas id="view" tabindex="0"></canvas>
 <div id="place" class="hud"></div>
-<div id="hint" class="hud">Click to look around · WASD to walk · hold Shift to sprint · Space to jump</div>
+<div id="prompt" class="hud"></div>
+<div id="hint" class="hud">Click to look around · WASD to walk · hold Shift to sprint · Space to jump · E to interact</div>
 <div id="credit" class="hud">© OpenStreetMap contributors</div>
 <div id="loading">
   <h1>Texas State Campus Sim</h1>

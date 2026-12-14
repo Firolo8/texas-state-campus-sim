@@ -13,6 +13,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { palette, solidMaterial, paint } from './look.js';
 import { inside, closest } from './geom.js';
 import { surfaceAt } from './surface.js';
+import { createModes } from './modes.js';
+import { nearest, edge } from './interact.js';
 
 const R = 0.35, WALK = 4.2, SPRINT = 9, STRIDE = 1.5, DIST = 4.5, EYE = 1.55;
 
@@ -20,6 +22,9 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
   const pos = new THREE.Vector3(0, heightAt(0, 0), 0);
   const st = { yaw: 0, camYaw: 0, camPitch: -0.18, vy: 0, ground: true, phase: 0, camDist: DIST, sprint: false };
   const keys = new Set();
+  // movement modes and E: the world fills `interactables` ({ x, z, prompt, use(), enabled?() }); while riding, a
+  // controller in st.ride moves the player ({ update(dt, input), getOff(), prompt() }), set by whoever entered the mode
+  const modes = createModes(), pressE = edge(), interactables = [];
 
   // character: body + head + a pack on the back (shows facing) merged into one mesh; two feet animate with the phase
   const mat = solidMaterial();
@@ -34,7 +39,7 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
   rig.add(body, ...feet);
 
   // ---- input
-  addEventListener('keydown', e => { keys.add(e.code); if (e.code === 'Space' && st.ground) { st.vy = 5; st.ground = false; } });
+  addEventListener('keydown', e => { keys.add(e.code); if (e.code === 'Space' && st.ground && modes.current === 'foot') { st.vy = 5; st.ground = false; } });
   addEventListener('keyup', e => keys.delete(e.code));
   addEventListener('blur', () => keys.clear());
   dom.addEventListener('click', () => dom.requestPointerLock?.());
@@ -68,23 +73,33 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
     dt = Math.min(dt, 0.05);
     fwd.set(-Math.sin(st.camYaw), 0, -Math.cos(st.camYaw)); right.set(-fwd.z, 0, fwd.x);
     move.set(0, 0, 0);
-    if (keys.has('KeyW') || keys.has('ArrowUp')) move.add(fwd);
-    if (keys.has('KeyS') || keys.has('ArrowDown')) move.sub(fwd);
-    if (keys.has('KeyD') || keys.has('ArrowRight')) move.add(right);
-    if (keys.has('KeyA') || keys.has('ArrowLeft')) move.sub(right);
-    st.sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
+    const onFoot = modes.current === 'foot' || !st.ride;
+    if (pressE(keys.has('KeyE'))) { if (!onFoot) st.ride.getOff(); else nearest(interactables, pos.x, pos.z)?.use(); }
+    api.prompt = onFoot ? nearest(interactables, pos.x, pos.z)?.prompt || '' : st.ride.prompt();
     const x0 = pos.x, z0 = pos.z;
-    if (move.lengthSq() > 0) {
-      move.normalize().multiplyScalar((st.sprint ? SPRINT : WALK) * dt);
-      pos.add(move);
-      const want = Math.atan2(-move.x, -move.z); // turn toward where it walks
-      st.yaw += Math.atan2(Math.sin(want - st.yaw), Math.cos(want - st.yaw)) * Math.min(1, dt * 12);
+    if (!onFoot) {
+      const axis = (a, b) => (keys.has(a[0]) || keys.has(a[1]) ? 1 : 0) - (keys.has(b[0]) || keys.has(b[1]) ? 1 : 0);
+      st.ride.update(dt, { forward: axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']), steer: axis(['KeyA', 'ArrowLeft'], ['KeyD', 'ArrowRight']) });
+      st.sprint = false; st.ground = true; st.vy = 0;
+    } else walk();
+    function walk() { // on foot: the original walking, collision and gravity
+      if (keys.has('KeyW') || keys.has('ArrowUp')) move.add(fwd);
+      if (keys.has('KeyS') || keys.has('ArrowDown')) move.sub(fwd);
+      if (keys.has('KeyD') || keys.has('ArrowRight')) move.add(right);
+      if (keys.has('KeyA') || keys.has('ArrowLeft')) move.sub(right);
+      st.sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
+      if (move.lengthSq() > 0) {
+        move.normalize().multiplyScalar((st.sprint ? SPRINT : WALK) * dt);
+        pos.add(move);
+        const want = Math.atan2(-move.x, -move.z); // turn toward where it walks
+        st.yaw += Math.atan2(Math.sin(want - st.yaw), Math.cos(want - st.yaw)) * Math.min(1, dt * 12);
+      }
+      collide();
+      const g = surfaceAt(pos.x, pos.z, pos.y, heightAt, buildings.grid); // a roof you are on, else the terrain
+      st.vy -= 14 * dt; pos.y += st.vy * dt;
+      if (pos.y <= g) { pos.y = g; st.vy = 0; st.ground = true; }
+      else if (st.ground && pos.y - g < 0.4 && st.vy <= 0) pos.y = g; // stick to downhill slopes
     }
-    collide();
-    const g = surfaceAt(pos.x, pos.z, pos.y, heightAt, buildings.grid); // a roof you are on, else the terrain
-    st.vy -= 14 * dt; pos.y += st.vy * dt;
-    if (pos.y <= g) { pos.y = g; st.vy = 0; st.ground = true; }
-    else if (st.ground && pos.y - g < 0.4 && st.vy <= 0) pos.y = g; // stick to downhill slopes
 
     // step phase by distance: one full cycle per two strides
     const moved = Math.hypot(pos.x - x0, pos.z - z0);
@@ -92,7 +107,7 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
     const swing = Math.sin(st.phase * Math.PI * 2) * Math.min(1, moved / dt / WALK);
     rig.position.copy(pos);
     rig.rotation.y = st.yaw;
-    body.position.y = st.ground ? Math.abs(swing) * 0.05 : 0;
+    body.position.y = st.ground && onFoot ? Math.abs(swing) * 0.05 : 0;
     feet.forEach((f, i) => { const s = i ? swing : -swing; f.position.set(i ? 0.13 : -0.13, 0.06 + Math.max(0, s) * 0.12, -s * 0.32); });
 
     // camera: orbit the pivot, pull in when blocked
@@ -109,9 +124,10 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 6); camera.updateProjectionMatrix(); }
   }
 
-  return {
-    rig, pos, state: st, update,
+  const api = {
+    rig, pos, state: st, update, modes, interactables, prompt: '',
     go(x, z) { pos.set(x, heightAt(x, z), z); st.vy = 0; },
     look(yaw, pitch = st.camPitch) { st.camYaw = yaw; st.camPitch = pitch; },
   };
+  return api;
 }

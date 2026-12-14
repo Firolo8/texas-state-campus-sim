@@ -111,6 +111,7 @@ async function main() {
     if (fc) { camera.position.set(...fc.pos); camera.lookAt(...fc.at); }
     sky.update(camera.position); trees.update(camera.position);
     place(performance.now());
+    if ($('prompt').textContent !== player.prompt) $('prompt').textContent = player.prompt;
     renderer.render(scene, camera);
   };
   const info = { name, content, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats };
