@@ -3,7 +3,7 @@
 A walkable 3D model of Texas State University's San Marcos campus in the browser: the real hill, Old Main on its
 crest, The Arch through Trauth-Huffman Hall, the Quad, Alkek, the LBJ Student Center and the San Marcos River at
 Sewell Park. Look at a building to see its name. Grab a bike or scooter from a rack, or paddle a canoe from the
-Sewell Park dock.
+Sewell Park dock. A cartoon bobcat follows you everywhere, rides along in the canoe, and sits when you stop.
 
 Known problems we plan to fix are listed in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 

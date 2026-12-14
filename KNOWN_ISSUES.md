@@ -17,6 +17,13 @@ one is fixed, move it to **Fixed** with the date.
 - **Dock planks aren't walkable.** Your feet sink about 0.25 m into the wooden landing at the Sewell Park dock.
 - **You can walk into the river on foot.**
 
+### The bobcat
+- **No path-finding.** The bobcat heads straight for you and slides along walls; if a building is in the way it gets
+  stuck and reappears beside you after about 1.5 s instead of walking around.
+- **It doesn't jump down from roofs.** Walking off a roof edge, it drops to the ground instantly instead of leaping.
+- **Its hind legs show a little while it sits.**
+- **It walks through trees, bikes and people** (nothing but buildings and water stops it).
+
 ### Campus map
 - **Bike racks are estimated.** They sit beside the nearest walkway to each landmark, not at Texas State's real bike
   parking (the OpenStreetMap lookup was down). Replace them with real spots.
