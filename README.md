@@ -5,6 +5,8 @@ crest, The Arch through Trauth-Huffman Hall, the Quad, Alkek, the LBJ Student Ce
 Sewell Park. Look at a building to see its name. Grab a bike or scooter from a rack, or paddle a canoe from the
 Sewell Park dock.
 
+Known problems we plan to fix are listed in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+
 **Unofficial fan project. Not affiliated with, endorsed by or connected to Texas State University.** No university
 logos or mascot artwork are used.
 
