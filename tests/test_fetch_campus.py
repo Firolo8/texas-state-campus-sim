@@ -63,6 +63,13 @@ class BakeRiver(unittest.TestCase):
         ring = list(zip(small[::2], small[1::2]))
         self.assertAlmostEqual(abs(fc.signed_area(ring)) / 178, fc.RIVER_W, delta=3)  # area / length ~ width
 
+    def test_creek_tagged_as_river_is_narrow(self):
+        # Sessom Creek on campus is tagged waterway=river; it must not come out as wide as the San Marcos
+        osm = {'elements': [{'type': 'node', 'id': 1, 'lat': 0.0, 'lon': -0.0008}, {'type': 'node', 'id': 2, 'lat': 0.0, 'lon': 0.0008},
+                            {'type': 'way', 'id': 10, 'nodes': [1, 2], 'tags': {'waterway': 'river', 'name': 'Sessom Creek'}}]}
+        f = fc.bake(osm, fc.Proj(0, 0), [-0.001, -0.001, 0.001, 0.001], 't', 8, lambda *a: None)['areas'][0]['rings'][0]
+        self.assertAlmostEqual(abs(fc.signed_area(list(zip(f[::2], f[1::2])))) / 178, fc.CREEK_W, delta=1)
+
 
 class AtomicWrite(unittest.TestCase):
     def test_failed_overpass_leaves_no_output(self):

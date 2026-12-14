@@ -142,6 +142,7 @@ ROAD_W = {'motorway': 14, 'trunk': 12, 'primary': 11, 'secondary': 10, 'tertiary
           'unclassified': 6, 'service': 4.5, 'living_street': 5, 'pedestrian': 5, 'footway': 2.4, 'path': 1.8,
           'cycleway': 2.4, 'bridleway': 2, 'track': 3, 'steps': 2.4}
 RIVER_W = 20  # metres, for a river mapped only as a centreline with no width tag
+CREEK_W = 5   # ... unless its name says it is a creek (some creeks are tagged waterway=river)
 
 def building_height(tags, area):
     h = num(tags.get('height'))
@@ -336,7 +337,8 @@ def bake(osm, proj, bbox, name, grid, heights_fn=elevation_grid):
         if len(pts) < 2: continue
         mid = pts[len(pts) // 2] if len(pts) > 2 else ((pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2)
         if any(point_in_rings(rs, *mid) for rs in water): continue
-        rs = clean([buffer_line(pts, num(t.get('width')) or RIVER_W)], 1.0, 20)
+        default_w = CREEK_W if 'creek' in t.get('name', '').lower() else RIVER_W
+        rs = clean([buffer_line(pts, num(t.get('width')) or default_w)], 1.0, 20)
         if rs:
             a = {'k': 'water', 'rings': [flat(r) for r in rs]}
             if t.get('name'): a['name'] = t['name']
