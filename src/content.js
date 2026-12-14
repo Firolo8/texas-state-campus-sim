@@ -8,7 +8,7 @@ export const DEFAULT_CAMPUS = 'texstate';
 
 const isNum = v => typeof v === 'number' && Number.isFinite(v);
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
-const empty = warnings => ({ spawn: null, places: {}, landmarks: {}, passages: [], colors: {}, scenery: [], warnings });
+const empty = warnings => ({ spawn: null, places: {}, landmarks: {}, passages: [], colors: {}, scenery: [], racks: [], docks: [], warnings });
 
 export function parseContent(json) {
   if (!isObj(json)) return empty(['content: not a JSON object']);
@@ -48,7 +48,16 @@ export function parseContent(json) {
     else warnings.push(`content: scenery ${JSON.stringify(p)} is malformed; skipped`);
   }
 
-  return { spawn, places, landmarks, passages, colors, scenery, warnings };
+  // vehicles: bike racks ({ at, angle, bikes, scooters }) and canoe docks ({ at, angle, canoes }); counts 0-8
+  const count = v => Number.isInteger(v) && v >= 0 && v <= 8, pt = v => Array.isArray(v) && v.length === 2 && v.every(isNum);
+  const list = (key, ok, pick) => (Array.isArray(json[key]) ? json[key] : []).flatMap(r => {
+    if (isObj(r) && pt(r.at) && isNum(r.angle) && ok(r)) return [pick(r)];
+    warnings.push(`content: ${key} entry ${JSON.stringify(r)} is malformed; skipped`); return [];
+  });
+  const racks = list('racks', r => count(r.bikes) && count(r.scooters), r => ({ at: [r.at[0], r.at[1]], angle: r.angle, bikes: r.bikes, scooters: r.scooters }));
+  const docks = list('docks', r => count(r.canoes), r => ({ at: [r.at[0], r.at[1]], angle: r.angle, canoes: r.canoes }));
+
+  return { spawn, places, landmarks, passages, colors, scenery, racks, docks, warnings };
 }
 
 export async function loadContent(name, fetchFn = fetch) {

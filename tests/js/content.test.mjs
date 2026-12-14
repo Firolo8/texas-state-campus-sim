@@ -73,3 +73,14 @@ test('scenery: landmarks placed at a point (not replacing a building)', () => {
   assert.equal(c.warnings.length, 2);
   assert.deepEqual(parseContent({ spawn: { x: 0, z: 0 } }).scenery, []);
 });
+
+test('racks and docks parse; bad ones are dropped with a warning', () => {
+  const rack = { at: [1, 2], angle: 0.5, bikes: 3, scooters: 2 }, dock = { at: [3, 4], angle: -1, canoes: 2 };
+  const c = parseContent({ spawn: { x: 0, z: 0 }, racks: [rack, { at: [1, 2], angle: 0, bikes: 20, scooters: 0 }, { at: ['x', 2], angle: 0, bikes: 1, scooters: 1 }], docks: [dock, { at: [0, 0], angle: 0, canoes: 1.5 }] });
+  assert.deepEqual(c.racks, [rack]); assert.deepEqual(c.docks, [dock]); assert.equal(c.warnings.length, 3);
+});
+
+test('no racks or docks: empty lists', () => {
+  const c = parseContent({ spawn: { x: 0, z: 0 } }); assert.deepEqual([c.racks, c.docks], [[], []]);
+  assert.deepEqual([parseContent(null).racks, parseContent(null).docks], [[], []]);
+});
