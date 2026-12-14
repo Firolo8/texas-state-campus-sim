@@ -1,0 +1,7 @@
+{
+  "name": "campus-check",
+  "private": true,
+  "type": "module",
+  "description": "Dev-only: headless snapshots and console-error check for the campus page. Never loaded by the page.",
+  "dependencies": { "puppeteer-core": "23.10.4" }
+}

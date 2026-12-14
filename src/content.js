@@ -1,0 +1,43 @@
+// content.js: a campus's hand-authored content (data/<name>-content.json): where the player spawns, named places,
+// which map buildings are hand-built landmarks. Later: NPCs, racks, market stands, Class Dash, field guide.
+//
+// Nothing here may break the page: a missing or malformed file gives an empty result plus warnings, and the world
+// still loads with the toolkit's defaults. No three.js import, so Node can unit-test it (tests/js/content.test.mjs).
+
+export const DEFAULT_CAMPUS = 'texstate';
+
+const isNum = v => typeof v === 'number' && Number.isFinite(v);
+const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const empty = warnings => ({ spawn: null, places: {}, landmarks: {}, warnings });
+
+export function parseContent(json) {
+  if (!isObj(json)) return empty(['content: not a JSON object']);
+  const warnings = [];
+
+  const s = json.spawn;
+  const spawn = isObj(s) && isNum(s.x) && isNum(s.z) ? { x: s.x, z: s.z, yaw: isNum(s.yaw) ? s.yaw : 0 } : null;
+  if (!spawn) warnings.push('content: no valid spawn {x, z, yaw}; using the default spawn');
+
+  const places = {};
+  for (const [k, v] of Object.entries(isObj(json.places) ? json.places : {})) {
+    if (Array.isArray(v) && v.length === 2 && v.every(isNum)) places[k] = [v[0], v[1]];
+  }
+
+  const landmarks = {};
+  for (const [k, v] of Object.entries(isObj(json.landmarks) ? json.landmarks : {})) {
+    if (typeof v === 'string' || v === null) landmarks[k] = v;
+  }
+
+  return { spawn, places, landmarks, warnings };
+}
+
+export async function loadContent(name, fetchFn = fetch) {
+  const file = `data/${encodeURIComponent(name)}-content.json`;
+  try {
+    const res = await fetchFn(file);
+    if (!res.ok) return empty([`content: ${file} not loaded (${res.status}); using defaults`]);
+    return parseContent(await res.json());
+  } catch (e) {
+    return empty([`content: ${file} could not be read (${e.message}); using defaults`]);
+  }
+}

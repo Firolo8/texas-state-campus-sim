@@ -1,0 +1,73 @@
+#!/usr/bin/env node
+// Dev-only checker: opens the campus page in Chrome, takes the snapshots listed in shots.json through the page's own
+// window.toolkit, prints toolkit.info (and a benchmark with --bench), and exits 1 if the page logged any console
+// error or threw. Snapshots land in .snaps/ when the page is served by tools/serve.py.
+//
+//   python3 tools/serve.py 5390 &
+//   node tools/check/snap.mjs [--url URL] [--shots FILE] [--bench] [--headed] [--block HOST]...
+//
+// shots.json: [{ "name": "spawn" }, { "name": "quad", "place": "quad", "yaw": 0, "pitch": -0.1 },
+//              { "name": "x", "at": [x, z], "yaw": 0 }, { "name": "overview", "freeCam": { "pos": [..], "at": [..] } }]
+//   "spawn" snapshots the view as loaded; "place" looks up toolkit.info.content.places; "only" limits a run:
+//   --only quad,spawn
+import puppeteer from 'puppeteer-core';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const args = process.argv.slice(2);
+const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
+const all = k => args.flatMap((a, i) => (a === k ? [args[i + 1]] : []));
+const url = opt('--url', 'http://127.0.0.1:5390/');
+const only = opt('--only', '')?.split(',').filter(Boolean);
+let shots = JSON.parse(readFileSync(opt('--shots', join(here, 'shots.json')), 'utf8'));
+if (only.length) shots = shots.filter(s => only.includes(s.name));
+const headed = args.includes('--headed'), blocked = all('--block');
+
+const browser = await puppeteer.launch({
+  executablePath: process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  headless: !headed,
+  args: headed ? [] : ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
+  defaultViewport: { width: 1280, height: 800 },
+});
+const errors = [];
+try {
+  const page = await browser.newPage();
+  const expected404 = m => /-content\.json$/.test(m.location()?.url || ''); // a campus without a content file is allowed
+  page.on('console', m => { if (m.type() === 'error' && !expected404(m)) errors.push(`console: ${m.text()} ${m.location()?.url || ''}`); else if (m.type() === 'warn') console.log(`  page warn: ${m.text()}`); });
+  page.on('pageerror', e => errors.push(`page: ${e.message}`));
+  page.on('requestfailed', r => { if (!blocked.some(h => r.url().includes(h))) errors.push(`request failed: ${r.url()} (${r.failure()?.errorText})`); });
+  if (blocked.length) {
+    await page.setRequestInterception(true);
+    page.on('request', r => (blocked.some(h => new URL(r.url()).host.includes(h)) ? r.abort() : r.continue()));
+  }
+  await page.goto(url, { waitUntil: 'load', timeout: 120000 });
+  await page.waitForFunction(() => window.toolkit || document.getElementById('loading')?.classList.contains('error'), { timeout: 180000 });
+  const failed = await page.evaluate(() => (window.toolkit ? null : document.getElementById('status')?.textContent));
+  if (failed) throw new Error(`page reported a loading error: ${failed}`);
+
+  for (const s of shots) {
+    const res = await page.evaluate(async s => {
+      const t = window.toolkit;
+      t.freeCam = s.freeCam || null;
+      const at = s.at || (s.place && t.info.content?.places?.[s.place]);
+      if (s.place && !at) return `no place "${s.place}" in the content file`;
+      if (at) t.go(at[0], at[1]);
+      if (s.yaw !== undefined) t.look(s.yaw, s.pitch ?? -0.18);
+      const out = await t.snap(s.name, 30);
+      t.freeCam = null;
+      return out;
+    }, s);
+    console.log(`snap ${s.name}: ${res}`);
+  }
+  const info = await page.evaluate(() => JSON.stringify(window.toolkit.info, (k, v) => (k === 'places' ? undefined : v)));
+  console.log(`info: ${info}`);
+  if (args.includes('--bench')) console.log(`bench: ${JSON.stringify(await page.evaluate(() => window.toolkit.bench(60)))}`);
+} catch (e) {
+  errors.push(`checker: ${e.message}`);
+} finally {
+  await browser.close();
+}
+if (errors.length) { console.error(`FAILED with ${errors.length} error(s):\n  ${errors.join('\n  ')}`); process.exit(1); }
+console.log('OK: no console errors');

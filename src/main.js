@@ -14,6 +14,7 @@ import { createPlayer } from './player.js';
 import { installDebug } from './debug.js';
 import { LANDMARKS, buildLandmarks } from './landmarks/index.js';
 import { toPts, inside, area } from './geom.js';
+import { DEFAULT_CAMPUS, loadContent } from './content.js';
 
 const $ = id => document.getElementById(id);
 const bar = (p, text) => { $('bar').style.transform = `scaleX(${p})`; if (text) $('status').textContent = text; };
@@ -36,9 +37,12 @@ async function load(name) { // streamed, so the bar moves while the file downloa
 async function main() {
   const canvas = $('view');
   if (!canvas.getContext('webgl2')) fail('This needs WebGL 2. Try a recent Chrome, Firefox or Safari.');
-  const name = new URLSearchParams(location.search).get('data') || 'sample';
+  const name = new URLSearchParams(location.search).get('data') || DEFAULT_CAMPUS;
   bar(0.02, `Loading ${name}`);
+  const contentP = loadContent(name); // in parallel with the campus; never rejects
   const data = await load(name);
+  const content = await contentP;
+  content.warnings.forEach(w => console.warn(w));
   const credits = data.credits || [];
   $('credit').textContent = [...(credits.some(c => c.includes('OpenStreetMap')) ? [] : ['© OpenStreetMap contributors']), ...credits].join(' · ');
   const slow = setTimeout(() => bar(0.6, 'Still building: big campuses take a while'), 12000);
@@ -64,8 +68,9 @@ async function main() {
 
   const player = createPlayer({ camera, dom: canvas, heightAt, buildings });
   scene.add(player.rig);
-  // spawn at the origin, or the nearest point outside every building (spiral search)
-  for (let k = 0, a = 0; k < 400; k++, a += 0.7) {
+  // spawn where the content file says, else at the origin or the nearest point outside every building (spiral)
+  if (content.spawn) { player.go(content.spawn.x, content.spawn.z); player.look(content.spawn.yaw); }
+  else for (let k = 0, a = 0; k < 400; k++, a += 0.7) {
     const r = k * 0.8, x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (!buildings.grid.at(x, z).some(b => inside(b.rings, x, z))) { player.go(x, z); break; }
   }
@@ -93,7 +98,7 @@ async function main() {
     place(performance.now());
     renderer.render(scene, camera);
   };
-  const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats };
+  const info = { name, content, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats };
   installDebug({ renderer, frame, player, heightAt, info });
   console.info('toolkit: built', info);
 

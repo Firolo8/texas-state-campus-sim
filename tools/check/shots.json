@@ -1,0 +1,7 @@
+[
+  { "name": "spawn" },
+  { "name": "quad", "place": "quad", "yaw": 0, "pitch": -0.1 },
+  { "name": "old-main", "place": "oldMain", "yaw": 0, "pitch": -0.05 },
+  { "name": "lbj-mall", "place": "lbjMall", "yaw": 0, "pitch": -0.1 },
+  { "name": "river", "place": "river", "yaw": 0, "pitch": -0.25 }
+]
