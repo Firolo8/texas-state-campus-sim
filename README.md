@@ -1,3 +1,25 @@
+# Texas State Campus Sim (unofficial)
+
+A walkable 3D model of Texas State University's San Marcos campus in the browser: the real hill, Old Main on its
+crest, The Arch through Trauth-Huffman Hall, the Quad, Alkek, the LBJ Student Center and the San Marcos River at
+Sewell Park. Look at a building to see its name.
+
+**Unofficial fan project. Not affiliated with, endorsed by or connected to Texas State University.** No university
+logos or mascot artwork are used.
+
+Run it locally: `python3 tools/serve.py 5390`, then open http://127.0.0.1:5390/ (details below). Controls: click to
+look around, WASD to walk, hold Shift to sprint, Space to jump.
+
+Built on the campus toolkit from Stanford Simulator (https://stanfordsimulator.com/skill, MIT licence). Map data
+© OpenStreetMap contributors (ODbL); elevation from the USGS 3D Elevation Program; three.js (MIT) vendored in
+`vendor/three/`. Developer notes: `docs/superpowers/` (design and plan), tests in `tests/` (`python3 -m unittest
+tests/test_fetch_campus.py` and `node --test 'tests/js/*.test.mjs'`), screenshot checker in `tools/check/`.
+
+If `fetch_campus.py` fails with `CERTIFICATE_VERIFY_FAILED` on macOS, run "Install Certificates.command" from your
+Python folder in Applications, or prefix the command with `SSL_CERT_FILE=/etc/ssl/cert.pem`.
+
+---
+
 # Campus toolkit
 
 A small, runnable starter that turns any bounding box into a walkable 3D campus in the browser: real building
