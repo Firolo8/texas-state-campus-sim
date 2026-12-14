@@ -60,3 +60,33 @@ test('never reappears in water', () => {
   const pet = petStep(newPet(100, 0, 0), still(), DT, { ...open, wet });
   assert.ok(!wet(pet.x, pet.z));
 });
+
+// review findings: real heights. A building on a slope (its base, the median ground along its outline, is above the
+// ground on its downhill side), and a player standing at a roof edge.
+import { petWorld } from '../../src/pet-brain.js';
+import { Grid } from '../../src/geom.js';
+const hall = { rings: [[[-10, 0], [10, 0], [10, 10], [-10, 10]]], base: 5, top: 15 };
+const grid = recs => { const g = new Grid(16); for (const r of recs) g.add(r, -10, 0, 10, 10); return g; };
+test('a downhill wall still blocks the pet', () => {
+  const world = petWorld(grid([hall]), () => 0, () => false);
+  assert.equal(world.blocked(0, 5, 0), true); // ground 0 here, base 5: still a wall
+  assert.equal(world.blocked(0, 5, 15), false); // on the roof
+  let inside = false;
+  run(newPet(0, 14, 0), still(0, -3), 5, { world, each: p => { if (world.blocked(p.x, p.z, 0)) inside = true; } });
+  assert.ok(!inside);
+});
+test("at a roof edge the pet stays on the player's roof", () => {
+  const roof = { rings: [[[-10, -10], [10, -10], [10, 10], [-10, 10]]], base: 0, top: 12 };
+  const g = new Grid(16); g.add(roof, -10, -10, 10, 10);
+  const world = petWorld(g, () => 0, () => false);
+  // player 0.5 m from the south edge, facing north (into the roof): the spot behind is past the edge, in the air
+  const { pet } = run(newPet(60, 0, 0), still(0, 9.5, 12), 10, { world });
+  assert.equal(pet.y, 12);
+});
+test('a pet left below the player comes back up', () => {
+  const roof = { rings: [[[-10, -10], [10, -10], [10, 10], [-10, 10]]], base: 0, top: 12 };
+  const g = new Grid(16); g.add(roof, -10, -10, 10, 10);
+  const world = petWorld(g, () => 0, () => false);
+  const { pet } = run(newPet(0, 12, 0), still(0, 9.5, 12), 2, { world }); // pet on the ground just below the edge
+  assert.equal(pet.y, 12);
+});

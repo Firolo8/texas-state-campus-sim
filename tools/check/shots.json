@@ -567,5 +567,44 @@
       "petWithin": 4
     },
     "noSnap": true
+  },
+  {
+    "name": "pet-downhill-wall",
+    "at": [
+      -149.9,
+      -126.4
+    ],
+    "keys": [
+      [
+        "KeyX",
+        4000
+      ]
+    ],
+    "expect": {
+      "petOutsideFootprints": true,
+      "petWithin": 4
+    },
+    "noSnap": true
+  },
+  {
+    "name": "pet-roof-edge",
+    "at": [
+      -420.8,
+      26.8
+    ],
+    "drop": 40,
+    "yaw": 0,
+    "keys": [
+      [
+        "KeyX",
+        6000
+      ]
+    ],
+    "expect": {
+      "aboveGround": 20,
+      "petAboveGround": 20,
+      "petWithin": 4
+    },
+    "noSnap": true
   }
 ]

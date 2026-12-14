@@ -16,13 +16,19 @@ one is fixed, move it to **Fixed** with the date.
 - **Canoe rider sits low.** The rider's feet sit slightly below the canoe's hull.
 - **Dock planks aren't walkable.** Your feet sink about 0.25 m into the wooden landing at the Sewell Park dock.
 - **You can walk into the river on foot.**
+- **Steep downhill walls.** Where the ground drops more than about 4 m beside a building (Matthews Garage, Centennial
+  Hall), you may be able to walk into the building from its downhill side.
 
 ### The bobcat
 - **No path-finding.** The bobcat heads straight for you and slides along walls; if a building is in the way it gets
   stuck and reappears beside you after about 1.5 s instead of walking around.
-- **It doesn't jump down from roofs.** Walking off a roof edge, it drops to the ground instantly instead of leaping.
+- **It doesn't jump down from roofs.** It won't walk off a ledge; when you jump down it reappears beside you half a
+  second later instead of leaping after you.
 - **Its hind legs show a little while it sits.**
 - **It walks through trees, bikes and people** (nothing but buildings and water stops it).
+- **Its body can poke into a wall.** Only its centre is checked, so its head or tail can show a little inside a wall
+  while it slides along one.
+- **On the sample campus it can start inside a building** if the spawn point is near one.
 
 ### Campus map
 - **Bike racks are estimated.** They sit beside the nearest walkway to each landmark, not at Texas State's real bike

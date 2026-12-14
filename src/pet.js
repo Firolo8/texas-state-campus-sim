@@ -7,9 +7,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { solidMaterial, paint, palette } from './look.js';
-import { inside } from './geom.js';
-import { surfaceAt } from './surface.js';
-import { newPet, petStep, reappear } from './pet-brain.js';
+import { newPet, petStep, reappear, petWorld } from './pet-brain.js';
 
 const HIP = new THREE.Vector3(0, 0.3, 0.3); // the body pivots here (sitting tips it up about the hips)
 const LEG = 0.3, STRIDE = 0.45;
@@ -54,11 +52,7 @@ export function createPet({ player, vehicles, heightAt, buildings, onWater, onPa
   const LEGS = [[0.1, -0.22], [-0.1, -0.22], [0.1, 0.28], [-0.1, 0.28]]; // [x, z] where each leg meets the body
   const legs = LEGS.map(() => { const m = new THREE.Mesh(legGeo, material); group.add(m); return m; });
 
-  const world = {
-    blocked: (x, z, y) => buildings.grid.at(x, z).some(b => b.top > y + 0.6 && b.base < y + 1 && inside(b.rings, x, z)),
-    wet: (x, z) => onWater(x, z) && !onPath(x, z),
-    surface: (x, z, y) => surfaceAt(x, z, y, heightAt, buildings.grid),
-  };
+  const world = petWorld(buildings.grid, heightAt, (x, z) => onWater(x, z) && !onPath(x, z));
   const p = player.pos;
   let pet = newPet(p.x, p.z + 2.5, p.y), prev = [p.x, p.z], phase = 0, wasCanoe = false, sit = 0;
   const attach = new THREE.Vector3();
