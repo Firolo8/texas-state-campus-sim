@@ -1,7 +1,7 @@
 // node --test 'tests/js/*.test.mjs'
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newPet, petStep, PET } from '../../src/pet-brain.js';
+import { newPet, petStep, petLeap, PET } from '../../src/pet-brain.js';
 
 const open = { blocked: () => false, wet: () => false, surface: () => 0 };
 const DT = 1 / 60;
@@ -89,4 +89,15 @@ test('a pet left below the player comes back up', () => {
   const world = petWorld(g, () => 0, () => false);
   const { pet } = run(newPet(0, 12, 0), still(0, 9.5, 12), 2, { world }); // pet on the ground just below the edge
   assert.equal(pet.y, 12);
+});
+
+test('leap: flies 1.2 m behind at the player\'s height', () => {
+  const pet = petLeap(newPet(5, 5, 0), { x: 0, z: 0, y: 3.2, yaw: 0 }, open);
+  assert.equal(pet.state, 'leap'); assert.equal(pet.y, 3.2); assert.equal(pet.heading, 0);
+  assert.ok(Math.abs(pet.x) < 1e-9 && Math.abs(pet.z - 1.2) < 1e-9, `at ${pet.x},${pet.z}`);
+});
+test('leap: falls back to the player\'s spot when the spot behind is a wall', () => {
+  const wall = { ...open, blocked: (x, z) => z > 0.5 };
+  const pet = petLeap(newPet(5, 5, 0), { x: 0, z: 0, y: 2, yaw: 0 }, wall);
+  assert.equal(pet.x, 0); assert.equal(pet.z, 0); assert.equal(pet.y, 2);
 });

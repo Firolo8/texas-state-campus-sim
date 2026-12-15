@@ -22,8 +22,8 @@ one is fixed, move it to **Fixed** with the date.
 ### The bobcat
 - **No path-finding.** The bobcat heads straight for you and slides along walls; if a building is in the way it gets
   stuck and reappears beside you after about 1.5 s instead of walking around.
-- **It doesn't jump down from roofs.** It won't walk off a ledge; when you jump down it reappears beside you half a
-  second later instead of leaping after you.
+- **It only leaps with a pounce.** It flies alongside you when you pounce (C), but it won't walk off a ledge: when you
+  just walk or jump down from a roof, it reappears beside you half a second later instead of leaping after you.
 - **Its hind legs show a little while it sits.**
 - **It walks through trees, bikes and people** (nothing but buildings and water stops it).
 - **Its body can poke into a wall.** Only its centre is checked, so its head or tail can show a little inside a wall

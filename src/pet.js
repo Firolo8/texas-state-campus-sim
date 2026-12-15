@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { solidMaterial, paint, palette } from './look.js';
-import { newPet, petStep, reappear, petWorld } from './pet-brain.js';
+import { newPet, petStep, reappear, petLeap, petWorld } from './pet-brain.js';
 
 const HIP = new THREE.Vector3(0, 0.3, 0.3); // the body pivots here (sitting tips it up about the hips)
 const LEG = 0.3, STRIDE = 0.45;
@@ -67,6 +67,7 @@ export function createPet({ player, vehicles, heightAt, buildings, onWater, onPa
       const v = vehicles.riding;
       pet = { ...pet, x: v.x - Math.sin(v.heading) * 1.35, z: v.z - Math.cos(v.heading) * 1.35, y: v.mesh.position.y + 0.12, heading: v.heading, speed: 0, state: 'sit' };
     } else if (wasCanoe) pet = reappear(pet, me, world); // hop out with you
+    else if (player.modes.current === 'pounce') pet = petLeap(pet, me, world); // leap with you
     else pet = petStep(pet, me, dt, world);
     wasCanoe = !!canoe;
 
@@ -77,13 +78,15 @@ export function createPet({ player, vehicles, heightAt, buildings, onWater, onPa
     const swing = Math.sin(phase * Math.PI * 2) * Math.min(1, moved / dt / 2) * (1 - sit);
     group.position.set(pet.x, pet.y, pet.z);
     group.rotation.y = pet.heading;
-    body.rotation.x = sit * 0.42;
+    const leap = pet.state === 'leap' ? 1 : 0, rising = leap && (player.flight?.vy ?? 0) > 0;
+    body.rotation.x = sit * 0.42 + leap * (rising ? -0.25 : 0.25); // nose up on the way up, down on the way down
     body.position.set(0, HIP.y - sit * 0.1 + Math.abs(swing) * 0.03, HIP.z);
     body.updateMatrix();
     legs.forEach((leg, i) => {
       const [lx, lz] = LEGS[i], front = i < 2;
       attach.set(lx, 0.32 - HIP.y, lz - HIP.z).applyMatrix4(body.matrix); // where the leg meets the (posed) body
       leg.position.copy(attach);
+      if (leap) { leg.rotation.x = front ? 0.9 : -0.9; leg.scale.y = 1; return; } // stretched out: front reach, hind push
       if (front) { leg.rotation.x = swing * (i % 2 ? 0.5 : -0.5); leg.scale.y = Math.max(0.3, attach.y / LEG); }
       else { leg.rotation.x = swing * (i % 2 ? -0.5 : 0.5) + sit * 1.5; leg.scale.y = 1 - sit * 0.45; } // hind legs tuck under to sit
     });

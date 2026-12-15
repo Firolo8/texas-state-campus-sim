@@ -666,5 +666,48 @@
    "maxAboveGround": 0.2,
    "mode": "foot"
   }
+ },
+ {
+  "name": "pet-pounce",
+  "at": [
+   -135.4,
+   367.6
+  ],
+  "yaw": -2.991,
+  "keys": [
+   [
+    "KeyC",
+    900
+   ]
+  ],
+  "wait": 75,
+  "petCam": 4,
+  "expect": {
+   "landedOnRoof": true,
+   "petWithin": 3,
+   "petAboveGround": 4
+  }
+ },
+ {
+  "name": "pet-pounce-air",
+  "at": [
+   -135.4,
+   367.6
+  ],
+  "yaw": -2.991,
+  "keys": [
+   [
+    "KeyC",
+    900
+   ]
+  ],
+  "wait": 12,
+  "petCam": 5,
+  "snapFrames": 1,
+  "expect": {
+   "mode": "pounce",
+   "petState": "leap",
+   "petAboveGround": 2
+  }
  }
 ]

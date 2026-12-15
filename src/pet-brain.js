@@ -36,6 +36,14 @@ export function reappear(pet, p, world) {
   return { ...pet, x, z, y: p.y, heading: p.yaw, speed: 0, stuck: 0, progressFrom: Infinity, apart: 0 };
 }
 
+// Leaping with the player's pounce: fly the same arc 1.2 m behind (at the player's height), or right on the player's
+// spot if a wall is there. When the pounce ends, petStep takes over (and its level rule fixes a bad landing).
+export function petLeap(pet, p, world) {
+  let x = p.x + Math.sin(p.yaw) * 1.2, z = p.z + Math.cos(p.yaw) * 1.2;
+  if (world.blocked(x, z, p.y)) { x = p.x; z = p.z; }
+  return { ...pet, x, z, y: p.y, heading: p.yaw, speed: 0, state: 'leap', still: 0, stuck: 0, progressFrom: Infinity, apart: 0 };
+}
+
 export function petStep(pet, p, dt, world) {
   const toPlayer = Math.hypot(p.x - pet.x, p.z - pet.z);
   if (toPlayer > PET.far) return reappear(pet, p, world);
