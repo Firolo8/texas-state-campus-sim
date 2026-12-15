@@ -78,13 +78,16 @@ export function buildTrees(data, heightAt, buildings, ground) {
   const group = new THREE.Group(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
   const crowns = palette.crowns.map(c => new THREE.Color(c)), conifer = new THREE.Color(palette.conifer);
   let triangles = 0;
+  const anchors = []; // lasso anchors: where each crown starts over the trunk
   for (const lists of cells.values()) lists.forEach((list, kind) => {
     if (!list.length) return;
     const mesh = new THREE.InstancedMesh(protos[kind], material, list.length);
     list.forEach(([x, z], i) => {
       const s = kind ? 0.75 + r() * 0.55 : 0.85 + r() * 0.5; // oaks 8.5-13.5 m
       q.setFromAxisAngle(up, r() * Math.PI * 2);
-      m4.compose(new THREE.Vector3(x, heightAt(x, z) - 0.15, z), q, new THREE.Vector3(s, s * (0.9 + r() * 0.25), s));
+      const sy = s * (0.9 + r() * 0.25), y = heightAt(x, z) - 0.15;
+      m4.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(s, sy, s));
+      anchors.push({ x, y: y + (kind ? 3.5 : 5.5) * sy, z, kind: 'tree' });
       mesh.setMatrixAt(i, m4);
       col.copy(kind ? conifer : crowns[Math.floor(r() * crowns.length)]).offsetHSL((r() - 0.5) * 0.04, (r() - 0.5) * 0.08, (r() - 0.5) * 0.06);
       mesh.setColorAt(i, col);
@@ -94,5 +97,5 @@ export function buildTrees(data, heightAt, buildings, ground) {
     group.add(mesh);
   });
   const update = cam => { for (const m of group.children) m.visible = m.boundingSphere.center.distanceTo(cam) - m.boundingSphere.radius < FAR; };
-  return { group, update, stats: { trees: pts.length, drawCalls: group.children.length, triangles } };
+  return { group, update, anchors, stats: { trees: pts.length, drawCalls: group.children.length, triangles } };
 }
