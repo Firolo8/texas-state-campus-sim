@@ -1,7 +1,8 @@
 // player.js: a simple character and a third-person camera.
 //
-// - WASD / arrows to walk (relative to where the camera looks), Shift to sprint, Space to jump. Click the canvas for
-//   pointer lock, then the mouse turns the camera.
+// - WASD / arrows to walk (relative to where the camera looks), Shift to sprint, Space to jump, hold C to charge a
+//   pounce and release to leap. Click the canvas for pointer lock, then the mouse turns the camera.
+// - Modes 'pounce' and 'fall' fly (air.js): walls stop you, you land on a roof or the ground, then you're on foot.
 // - Collision is 2D against building footprints (cheap, exact enough), plus terrain height from heightAt(), so the
 //   player walks on the same surface the GPU draws.
 // - The step phase advances by distance walked, not by time, so the feet never slide whatever the speed.
@@ -15,12 +16,16 @@ import { inside, closest } from './geom.js';
 import { surfaceAt } from './surface.js';
 import { createModes } from './modes.js';
 import { nearest, edge } from './interact.js';
+import { flyStep } from './air.js';
+import { charge, launch, canPounce } from './pounce.js';
+import { petWorld } from './pet-brain.js';
 
 const R = 0.35, WALK = 4.2, SPRINT = 9, STRIDE = 1.5, DIST = 4.5, EYE = 1.55;
 
 export function createPlayer({ camera, dom, heightAt, buildings }) {
   const pos = new THREE.Vector3(0, heightAt(0, 0), 0);
-  const st = { yaw: 0, camYaw: 0, camPitch: -0.18, vy: 0, ground: true, phase: 0, camDist: DIST, sprint: false };
+  const st = { yaw: 0, camYaw: 0, camPitch: -0.18, vy: 0, ground: true, phase: 0, camDist: DIST, sprint: false, charge: 0, flight: null };
+  const air = petWorld(buildings.grid, heightAt, () => false); // walls and roofs for flying, as the bobcat sees them
   const keys = new Set();
   // movement modes and E: the world fills `interactables` ({ x, z, prompt, use(), enabled?() }); while riding, a
   // controller in st.ride moves the player ({ update(dt, input), getOff(), prompt() }), set by whoever entered the mode
@@ -73,15 +78,37 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
     dt = Math.min(dt, 0.05);
     fwd.set(-Math.sin(st.camYaw), 0, -Math.cos(st.camYaw)); right.set(-fwd.z, 0, fwd.x);
     move.set(0, 0, 0);
-    if (pressE(keys.has('KeyE'))) { if (st.ride) st.ride.getOff(); else nearest(interactables, pos.x, pos.z)?.use(); }
+    const flying = modes.current === 'pounce' || modes.current === 'fall';
+    if (pressE(keys.has('KeyE')) && !flying) { if (st.ride) st.ride.getOff(); else nearest(interactables, pos.x, pos.z)?.use(); }
     const onFoot = modes.current === 'foot' || !st.ride; // after E: getting on or off changes it this frame
-    api.prompt = onFoot ? nearest(interactables, pos.x, pos.z)?.prompt || '' : st.ride.prompt();
+    api.prompt = flying ? '' : onFoot ? nearest(interactables, pos.x, pos.z)?.prompt || '' : st.ride.prompt();
+
+    // pounce: hold C on the ground to crouch and charge, release to leap
+    const holdC = keys.has('KeyC') && canPounce(modes.current, st.ground);
+    if (!holdC && st.charge > 0 && canPounce(modes.current, st.ground)) {
+      st.flight = launch(st.charge, st.camYaw); st.yaw = st.camYaw; // leap where the camera looks
+      st.ground = false; st.vy = 0; modes.enter('pounce');
+    }
+    st.charge = charge(st.charge, holdC, dt);
     const x0 = pos.x, z0 = pos.z;
     if (!onFoot) {
       const axis = (a, b) => (keys.has(a[0]) || keys.has(a[1]) ? 1 : 0) - (keys.has(b[0]) || keys.has(b[1]) ? 1 : 0);
       st.ride.update(dt, { forward: axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']), steer: axis(['KeyA', 'ArrowLeft'], ['KeyD', 'ArrowRight']) });
       st.sprint = false; st.ground = true; st.vy = 0;
-    } else walk();
+    } else if (modes.current === 'pounce' || modes.current === 'fall') fly();
+    else walk();
+    function fly() { // in the air: a little steering from WASD, walls stop you, land on a roof or the ground
+      const f = st.flight;
+      if (keys.has('KeyW') || keys.has('ArrowUp')) move.add(fwd);
+      if (keys.has('KeyS') || keys.has('ArrowDown')) move.sub(fwd);
+      if (keys.has('KeyD') || keys.has('ArrowRight')) move.add(right);
+      if (keys.has('KeyA') || keys.has('ArrowLeft')) move.sub(right);
+      if (move.lengthSq() > 0) { move.normalize().multiplyScalar(2 * dt); f.vx += move.x; f.vz += move.z; }
+      const b = flyStep({ x: pos.x, y: pos.y, z: pos.z, ...f }, dt, air);
+      pos.set(b.x, b.y, b.z); collide();
+      st.flight = { vx: b.vx, vy: b.vy, vz: b.vz }; st.sprint = false;
+      if (b.landed) { st.flight = null; st.ground = true; st.vy = 0; modes.exit(); }
+    }
     function walk() { // on foot: the original walking, collision and gravity
       if (keys.has('KeyW') || keys.has('ArrowUp')) move.add(fwd);
       if (keys.has('KeyS') || keys.has('ArrowDown')) move.sub(fwd);
@@ -89,7 +116,7 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
       if (keys.has('KeyA') || keys.has('ArrowLeft')) move.sub(right);
       st.sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
       if (move.lengthSq() > 0) {
-        move.normalize().multiplyScalar((st.sprint ? SPRINT : WALK) * dt);
+        move.normalize().multiplyScalar((st.sprint ? SPRINT : WALK) * (st.charge > 0 ? 0.5 : 1) * dt); // crouched: half speed
         pos.add(move);
         const want = Math.atan2(-move.x, -move.z); // turn toward where it walks
         st.yaw += Math.atan2(Math.sin(want - st.yaw), Math.cos(want - st.yaw)) * Math.min(1, dt * 12);
@@ -104,10 +131,11 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
     // step phase by distance: one full cycle per two strides
     const moved = Math.hypot(pos.x - x0, pos.z - z0);
     st.phase = (st.phase + moved / (STRIDE * (st.sprint ? 1.6 : 1) * 2)) % 1;
-    const swing = onFoot ? Math.sin(st.phase * Math.PI * 2) * Math.min(1, moved / dt / WALK) : 0; // riding: feet still
+    const swing = onFoot && !flying && st.ground ? Math.sin(st.phase * Math.PI * 2) * Math.min(1, moved / dt / WALK) : 0; // riding: feet still
     rig.position.copy(pos);
     rig.rotation.y = st.yaw;
     body.position.y = st.ground && onFoot ? Math.abs(swing) * 0.05 : 0;
+    body.scale.y = 1 - 0.3 * st.charge; // crouch while charging a pounce
     feet.forEach((f, i) => { const s = i ? swing : -swing; f.position.set(i ? 0.13 : -0.13, 0.06 + Math.max(0, s) * 0.12, -s * 0.32); });
 
     // camera: orbit the pivot, pull in when blocked
@@ -126,6 +154,9 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
 
   const api = {
     rig, pos, state: st, update, modes, interactables, prompt: '',
+    get flight() { return st.flight; },
+    roofUnder: () => buildings.grid.at(pos.x, pos.z).find(b => Math.abs(b.top - pos.y) < 0.1 && inside(b.rings, pos.x, pos.z)) || null,
+    reset() { st.charge = 0; st.flight = null; st.vy = 0; if (!st.ride) modes.exit(); }, // back on foot (checker)
     go(x, z) { pos.set(x, heightAt(x, z), z); st.vy = 0; },
     look(yaw, pitch = st.camPitch) { st.camYaw = yaw; st.camPitch = pitch; },
   };

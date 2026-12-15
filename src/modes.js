@@ -1,5 +1,5 @@
-// modes.js: the player is in exactly one movement mode at a time: 'foot', 'bike', 'scooter', 'canoe' (later 'swing',
-// 'pounce'). Entering a mode ends the previous one; onChange(from, to, data) lets the world react (seat the player on
+// modes.js: the player is in exactly one movement mode at a time: 'foot', 'bike', 'scooter', 'canoe', 'pounce' and
+// 'fall' (flying), 'swing' (on the lasso). Entering a mode ends the previous one; onChange(from, to, data) lets the world react (seat the player on
 // a bike, put it back down). Pure: tests/js/modes.test.mjs.
 export function createModes(onChange = () => {}) {
   let current = 'foot', data = null;

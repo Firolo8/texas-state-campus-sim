@@ -125,7 +125,7 @@ async function main() {
     renderer.render(scene, camera);
   };
   const info = { name, content, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats, vehicles: vehicles.stats, pet: pet.stats };
-  installDebug({ renderer, frame, player, heightAt, info, vehicles, pet });
+  installDebug({ renderer, frame, player, heightAt, info, vehicles, pet, buildings });
   console.info('toolkit: built', info);
 
   let last = performance.now();

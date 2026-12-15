@@ -1,610 +1,670 @@
 [
-  {
-    "name": "spawn"
-  },
-  {
-    "name": "quad",
-    "at": [
-      -222,
-      -9.2
-    ],
-    "yaw": 0,
-    "pitch": -0.1
-  },
-  {
-    "name": "old-main",
-    "at": [
-      -2.3,
-      -20.7
-    ],
-    "yaw": 0.393,
-    "pitch": -0.02
-  },
-  {
-    "name": "lbj-mall",
-    "at": [
-      -482.6,
-      -25.3
-    ],
-    "yaw": 0,
-    "pitch": -0.1
-  },
-  {
-    "name": "alkek",
-    "at": [
-      -420.8,
-      38.3
-    ],
-    "yaw": 0,
-    "pitch": -0.02
-  },
-  {
-    "name": "river",
-    "at": [
-      438,
-      79
-    ],
-    "yaw": 0,
-    "pitch": -0.25
-  },
-  {
-    "name": "hill-from-quad",
-    "at": [
-      -222,
-      -44.2
-    ],
-    "yaw": -1.41,
-    "pitch": 0.02
-  },
-  {
-    "name": "sewell-park-bank",
-    "at": [
-      380,
-      20
-    ],
-    "yaw": -1.9,
-    "pitch": -0.15
-  },
-  {
-    "name": "overview",
-    "freeCam": {
-      "pos": [
-        350,
-        220,
-        420
-      ],
-      "at": [
-        -100,
-        -20,
-        -40
-      ]
-    }
-  },
-  {
-    "name": "arch-front",
-    "at": [
-      -351.2,
-      96.4
-    ],
-    "yaw": 0.169,
-    "pitch": 0.12
-  },
-  {
-    "name": "arch-inside",
-    "at": [
-      -354.5,
-      77.2
-    ],
-    "yaw": 0.169,
-    "pitch": 0.35
-  },
-  {
-    "name": "old-main-front",
-    "freeCam": {
-      "pos": [
-        -80.3,
-        34,
-        -16.099999999999994
-      ],
-      "at": [
-        -25.3,
-        20,
-        -76.1
-      ]
-    }
-  },
-  {
-    "name": "old-main-north",
-    "freeCam": {
-      "pos": [
-        4.699999999999999,
-        30,
-        -146.1
-      ],
-      "at": [
-        -25.3,
-        20,
-        -76.1
-      ]
-    }
-  },
-  {
-    "name": "alkek-quad",
-    "freeCam": {
-      "pos": [
-        -310.8,
-        45,
-        18.3
-      ],
-      "at": [
-        -420.8,
-        25,
-        -21.7
-      ]
-    }
-  },
-  {
-    "name": "lbj-mall-view",
-    "freeCam": {
-      "pos": [
-        -387.6,
-        75,
-        4.700000000000003
-      ],
-      "at": [
-        -555.5,
-        25,
-        -58.3
-      ]
-    }
-  },
-  {
-    "name": "sewell-park-air",
-    "freeCam": {
-      "pos": [
-        356.6,
-        15,
-        125.3
-      ],
-      "at": [
-        438,
-        -30,
-        54
-      ]
-    }
-  },
-  {
-    "name": "roof",
-    "at": [
-      -420.8,
-      -21.7
-    ],
-    "drop": 40,
-    "expect": {
-      "aboveGround": 20
-    },
-    "yaw": 0,
-    "pitch": -0.4
-  },
-  {
-    "name": "roof-miss",
-    "at": [
-      -420.8,
-      58.3
-    ],
-    "drop": 40,
-    "expect": {
-      "maxAboveGround": 0.3
-    },
-    "noSnap": true
-  },
-  {
-    "name": "ride-bike",
-    "at": [
-      -351.2,
-      96.4
-    ],
-    "vehicle": {
-      "kind": "bike"
-    },
-    "keys": [
-      [
-        "KeyE",
-        100
-      ],
-      [
-        "KeyW",
-        3000
-      ]
-    ],
-    "expect": {
-      "mode": "bike",
-      "movedAtLeast": 20
-    }
-  },
-  {
-    "name": "ride-bike-off",
-    "continue": true,
-    "keys": [
-      [
-        "KeyE",
-        100
-      ]
-    ],
-    "expect": {
-      "mode": "foot",
-      "outsideFootprints": true
-    },
-    "noSnap": true
-  },
-  {
-    "name": "ride-scooter",
-    "at": [
-      -351.2,
-      96.4
-    ],
-    "vehicle": {
-      "kind": "scooter"
-    },
-    "keys": [
-      [
-        "KeyE",
-        100
-      ],
-      [
-        "KeyW",
-        2000
-      ],
-      [
-        "KeyE",
-        100
-      ]
-    ],
-    "expect": {
-      "mode": "foot",
-      "movedAtLeast": 8,
-      "outsideFootprints": true
-    },
-    "noSnap": true
-  },
-  {
-    "name": "ride-into-wall",
-    "at": [
-      -420.8,
-      33.3
-    ],
-    "vehicle": {
-      "kind": "bike",
-      "put": [
-        -420.8,
-        33.3,
-        0
-      ]
-    },
-    "keys": [
-      [
-        "KeyE",
-        100
-      ],
-      [
-        "KeyW",
-        3000
-      ]
-    ],
-    "expect": {
-      "mode": "bike",
-      "outsideFootprints": true
-    },
-    "noSnap": true
-  },
-  {
-    "name": "ride-into-wall-off",
-    "continue": true,
-    "keys": [
-      [
-        "KeyE",
-        100
-      ]
-    ],
-    "expect": {
-      "mode": "foot",
-      "outsideFootprints": true
-    },
-    "noSnap": true
-  },
-  {
-    "name": "canoe",
-    "at": [
-      439.4,
-      56.1
-    ],
-    "vehicle": {
-      "kind": "canoe"
-    },
-    "keys": [
-      [
-        "KeyE",
-        100
-      ],
-      [
-        "KeyW",
-        4000
-      ]
-    ],
-    "expect": {
-      "mode": "canoe",
-      "onWater": true,
-      "movedAtLeast": 5
-    }
-  },
-  {
-    "name": "rack-arch",
-    "at": [
-      -351.2,
-      97.9
-    ],
-    "yaw": 2.385,
-    "pitch": -0.35
-  },
-  {
-    "name": "ride-bridge",
-    "at": [
-      417.1,
-      -34
-    ],
-    "vehicle": {
-      "kind": "bike",
-      "put": [
-        417.1,
-        -34,
-        -1.476
-      ]
-    },
-    "keys": [
-      [
-        "KeyE",
-        100
-      ],
-      [
-        "KeyW",
-        6000
-      ]
-    ],
-    "expect": {
-      "mode": "bike",
-      "movedAtLeast": 45,
-      "onWater": false
-    }
-  },
-  {
-    "name": "pet-close",
-    "at": [
-      -351.2,
-      96.4
-    ],
-    "yaw": 0.169,
-    "keys": [
-      [
-        "KeyX",
-        2000
-      ]
-    ],
-    "petCam": 3
-  },
-  {
-    "name": "pet-walk",
-    "at": [
-      -351.2,
-      96.4
-    ],
-    "yaw": 0.169,
-    "keys": [
-      [
-        "KeyW",
-        2000
-      ]
-    ],
-    "hold": "KeyW",
-    "snapFrames": 1,
-    "petCam": 3
-  },
-  {
-    "name": "pet-face",
-    "at": [
-      -351.2,
-      96.4
-    ],
-    "yaw": 0.169,
-    "keys": [
-      [
-        "KeyX",
-        2000
-      ]
-    ],
-    "petCam": -2
-  },
-  {
-    "name": "pet-follow",
-    "at": [
-      -351.2,
-      96.4
-    ],
-    "yaw": 0.169,
-    "keys": [
-      [
-        "KeyW",
-        3000
-      ]
-    ],
-    "expect": {
-      "petWithin": 6,
-      "petOutsideFootprints": true
-    },
-    "noSnap": true
-  },
-  {
-    "name": "pet-sit",
-    "continue": true,
-    "keys": [
-      [
-        "KeyX",
-        2000
-      ]
-    ],
-    "expect": {
-      "petState": "sit",
-      "petWithin": 4
-    },
-    "noSnap": true
-  },
-  {
-    "name": "pet-bike",
-    "at": [
-      -351.2,
-      96.4
-    ],
-    "vehicle": {
-      "kind": "bike"
-    },
-    "keys": [
-      [
-        "KeyE",
-        100
-      ],
-      [
-        "KeyW",
-        5000
-      ]
-    ],
-    "expect": {
-      "mode": "bike",
-      "petWithin": 25,
-      "petOutsideFootprints": true
-    },
-    "noSnap": true
-  },
-  {
-    "name": "pet-roof",
-    "at": [
-      -420.8,
-      -21.7
-    ],
-    "drop": 40,
-    "keys": [
-      [
-        "KeyX",
-        3000
-      ]
-    ],
-    "expect": {
-      "aboveGround": 20,
-      "petAboveGround": 20,
-      "petWithin": 4
-    },
-    "yaw": 0,
-    "pitch": -0.4
-  },
-  {
-    "name": "pet-canoe",
-    "at": [
-      439.4,
-      56.1
-    ],
-    "vehicle": {
-      "kind": "canoe"
-    },
-    "keys": [
-      [
-        "KeyE",
-        100
-      ],
-      [
-        "KeyW",
-        3000
-      ]
-    ],
-    "expect": {
-      "mode": "canoe",
-      "petOnWater": true,
-      "petWithin": 2.5
-    }
-  },
-  {
-    "name": "pet-canoe-out",
-    "at": [
-      439.4,
-      56.1
-    ],
-    "vehicle": {
-      "kind": "canoe",
-      "put": [
-        437.13,
-        54.13,
-        -2.286
-      ]
-    },
-    "keys": [
-      [
-        "KeyE",
-        100
-      ],
-      [
-        "KeyX",
-        500
-      ],
-      [
-        "KeyE",
-        100
-      ],
-      [
-        "KeyX",
-        500
-      ]
-    ],
-    "expect": {
-      "mode": "foot",
-      "petOnWater": false,
-      "petWithin": 4
-    },
-    "noSnap": true
-  },
-  {
-    "name": "pet-downhill-wall",
-    "at": [
-      -149.9,
-      -126.4
-    ],
-    "keys": [
-      [
-        "KeyX",
-        4000
-      ]
-    ],
-    "expect": {
-      "petOutsideFootprints": true,
-      "petWithin": 4
-    },
-    "noSnap": true
-  },
-  {
-    "name": "pet-roof-edge",
-    "at": [
-      -420.8,
-      26.8
-    ],
-    "drop": 40,
-    "yaw": 0,
-    "keys": [
-      [
-        "KeyX",
-        6000
-      ]
-    ],
-    "expect": {
-      "aboveGround": 20,
-      "petAboveGround": 20,
-      "petWithin": 4
-    },
-    "noSnap": true
+ {
+  "name": "spawn"
+ },
+ {
+  "name": "quad",
+  "at": [
+   -222,
+   -9.2
+  ],
+  "yaw": 0,
+  "pitch": -0.1
+ },
+ {
+  "name": "old-main",
+  "at": [
+   -2.3,
+   -20.7
+  ],
+  "yaw": 0.393,
+  "pitch": -0.02
+ },
+ {
+  "name": "lbj-mall",
+  "at": [
+   -482.6,
+   -25.3
+  ],
+  "yaw": 0,
+  "pitch": -0.1
+ },
+ {
+  "name": "alkek",
+  "at": [
+   -420.8,
+   38.3
+  ],
+  "yaw": 0,
+  "pitch": -0.02
+ },
+ {
+  "name": "river",
+  "at": [
+   438,
+   79
+  ],
+  "yaw": 0,
+  "pitch": -0.25
+ },
+ {
+  "name": "hill-from-quad",
+  "at": [
+   -222,
+   -44.2
+  ],
+  "yaw": -1.41,
+  "pitch": 0.02
+ },
+ {
+  "name": "sewell-park-bank",
+  "at": [
+   380,
+   20
+  ],
+  "yaw": -1.9,
+  "pitch": -0.15
+ },
+ {
+  "name": "overview",
+  "freeCam": {
+   "pos": [
+    350,
+    220,
+    420
+   ],
+   "at": [
+    -100,
+    -20,
+    -40
+   ]
   }
+ },
+ {
+  "name": "arch-front",
+  "at": [
+   -351.2,
+   96.4
+  ],
+  "yaw": 0.169,
+  "pitch": 0.12
+ },
+ {
+  "name": "arch-inside",
+  "at": [
+   -354.5,
+   77.2
+  ],
+  "yaw": 0.169,
+  "pitch": 0.35
+ },
+ {
+  "name": "old-main-front",
+  "freeCam": {
+   "pos": [
+    -80.3,
+    34,
+    -16.099999999999994
+   ],
+   "at": [
+    -25.3,
+    20,
+    -76.1
+   ]
+  }
+ },
+ {
+  "name": "old-main-north",
+  "freeCam": {
+   "pos": [
+    4.699999999999999,
+    30,
+    -146.1
+   ],
+   "at": [
+    -25.3,
+    20,
+    -76.1
+   ]
+  }
+ },
+ {
+  "name": "alkek-quad",
+  "freeCam": {
+   "pos": [
+    -310.8,
+    45,
+    18.3
+   ],
+   "at": [
+    -420.8,
+    25,
+    -21.7
+   ]
+  }
+ },
+ {
+  "name": "lbj-mall-view",
+  "freeCam": {
+   "pos": [
+    -387.6,
+    75,
+    4.700000000000003
+   ],
+   "at": [
+    -555.5,
+    25,
+    -58.3
+   ]
+  }
+ },
+ {
+  "name": "sewell-park-air",
+  "freeCam": {
+   "pos": [
+    356.6,
+    15,
+    125.3
+   ],
+   "at": [
+    438,
+    -30,
+    54
+   ]
+  }
+ },
+ {
+  "name": "roof",
+  "at": [
+   -420.8,
+   -21.7
+  ],
+  "drop": 40,
+  "expect": {
+   "aboveGround": 20
+  },
+  "yaw": 0,
+  "pitch": -0.4
+ },
+ {
+  "name": "roof-miss",
+  "at": [
+   -420.8,
+   58.3
+  ],
+  "drop": 40,
+  "expect": {
+   "maxAboveGround": 0.3
+  },
+  "noSnap": true
+ },
+ {
+  "name": "ride-bike",
+  "at": [
+   -351.2,
+   96.4
+  ],
+  "vehicle": {
+   "kind": "bike"
+  },
+  "keys": [
+   [
+    "KeyE",
+    100
+   ],
+   [
+    "KeyW",
+    3000
+   ]
+  ],
+  "expect": {
+   "mode": "bike",
+   "movedAtLeast": 20
+  }
+ },
+ {
+  "name": "ride-bike-off",
+  "continue": true,
+  "keys": [
+   [
+    "KeyE",
+    100
+   ]
+  ],
+  "expect": {
+   "mode": "foot",
+   "outsideFootprints": true
+  },
+  "noSnap": true
+ },
+ {
+  "name": "ride-scooter",
+  "at": [
+   -351.2,
+   96.4
+  ],
+  "vehicle": {
+   "kind": "scooter"
+  },
+  "keys": [
+   [
+    "KeyE",
+    100
+   ],
+   [
+    "KeyW",
+    2000
+   ],
+   [
+    "KeyE",
+    100
+   ]
+  ],
+  "expect": {
+   "mode": "foot",
+   "movedAtLeast": 8,
+   "outsideFootprints": true
+  },
+  "noSnap": true
+ },
+ {
+  "name": "ride-into-wall",
+  "at": [
+   -420.8,
+   33.3
+  ],
+  "vehicle": {
+   "kind": "bike",
+   "put": [
+    -420.8,
+    33.3,
+    0
+   ]
+  },
+  "keys": [
+   [
+    "KeyE",
+    100
+   ],
+   [
+    "KeyW",
+    3000
+   ]
+  ],
+  "expect": {
+   "mode": "bike",
+   "outsideFootprints": true
+  },
+  "noSnap": true
+ },
+ {
+  "name": "ride-into-wall-off",
+  "continue": true,
+  "keys": [
+   [
+    "KeyE",
+    100
+   ]
+  ],
+  "expect": {
+   "mode": "foot",
+   "outsideFootprints": true
+  },
+  "noSnap": true
+ },
+ {
+  "name": "canoe",
+  "at": [
+   439.4,
+   56.1
+  ],
+  "vehicle": {
+   "kind": "canoe"
+  },
+  "keys": [
+   [
+    "KeyE",
+    100
+   ],
+   [
+    "KeyW",
+    4000
+   ]
+  ],
+  "expect": {
+   "mode": "canoe",
+   "onWater": true,
+   "movedAtLeast": 5
+  }
+ },
+ {
+  "name": "rack-arch",
+  "at": [
+   -351.2,
+   97.9
+  ],
+  "yaw": 2.385,
+  "pitch": -0.35
+ },
+ {
+  "name": "ride-bridge",
+  "at": [
+   417.1,
+   -34
+  ],
+  "vehicle": {
+   "kind": "bike",
+   "put": [
+    417.1,
+    -34,
+    -1.476
+   ]
+  },
+  "keys": [
+   [
+    "KeyE",
+    100
+   ],
+   [
+    "KeyW",
+    6000
+   ]
+  ],
+  "expect": {
+   "mode": "bike",
+   "movedAtLeast": 45,
+   "onWater": false
+  }
+ },
+ {
+  "name": "pet-close",
+  "at": [
+   -351.2,
+   96.4
+  ],
+  "yaw": 0.169,
+  "keys": [
+   [
+    "KeyX",
+    2000
+   ]
+  ],
+  "petCam": 3
+ },
+ {
+  "name": "pet-walk",
+  "at": [
+   -351.2,
+   96.4
+  ],
+  "yaw": 0.169,
+  "keys": [
+   [
+    "KeyW",
+    2000
+   ]
+  ],
+  "hold": "KeyW",
+  "snapFrames": 1,
+  "petCam": 3
+ },
+ {
+  "name": "pet-face",
+  "at": [
+   -351.2,
+   96.4
+  ],
+  "yaw": 0.169,
+  "keys": [
+   [
+    "KeyX",
+    2000
+   ]
+  ],
+  "petCam": -2
+ },
+ {
+  "name": "pet-follow",
+  "at": [
+   -351.2,
+   96.4
+  ],
+  "yaw": 0.169,
+  "keys": [
+   [
+    "KeyW",
+    3000
+   ]
+  ],
+  "expect": {
+   "petWithin": 6,
+   "petOutsideFootprints": true
+  },
+  "noSnap": true
+ },
+ {
+  "name": "pet-sit",
+  "continue": true,
+  "keys": [
+   [
+    "KeyX",
+    2000
+   ]
+  ],
+  "expect": {
+   "petState": "sit",
+   "petWithin": 4
+  },
+  "noSnap": true
+ },
+ {
+  "name": "pet-bike",
+  "at": [
+   -351.2,
+   96.4
+  ],
+  "vehicle": {
+   "kind": "bike"
+  },
+  "keys": [
+   [
+    "KeyE",
+    100
+   ],
+   [
+    "KeyW",
+    5000
+   ]
+  ],
+  "expect": {
+   "mode": "bike",
+   "petWithin": 25,
+   "petOutsideFootprints": true
+  },
+  "noSnap": true
+ },
+ {
+  "name": "pet-roof",
+  "at": [
+   -420.8,
+   -21.7
+  ],
+  "drop": 40,
+  "keys": [
+   [
+    "KeyX",
+    3000
+   ]
+  ],
+  "expect": {
+   "aboveGround": 20,
+   "petAboveGround": 20,
+   "petWithin": 4
+  },
+  "yaw": 0,
+  "pitch": -0.4
+ },
+ {
+  "name": "pet-canoe",
+  "at": [
+   439.4,
+   56.1
+  ],
+  "vehicle": {
+   "kind": "canoe"
+  },
+  "keys": [
+   [
+    "KeyE",
+    100
+   ],
+   [
+    "KeyW",
+    3000
+   ]
+  ],
+  "expect": {
+   "mode": "canoe",
+   "petOnWater": true,
+   "petWithin": 2.5
+  }
+ },
+ {
+  "name": "pet-canoe-out",
+  "at": [
+   439.4,
+   56.1
+  ],
+  "vehicle": {
+   "kind": "canoe",
+   "put": [
+    437.13,
+    54.13,
+    -2.286
+   ]
+  },
+  "keys": [
+   [
+    "KeyE",
+    100
+   ],
+   [
+    "KeyX",
+    500
+   ],
+   [
+    "KeyE",
+    100
+   ],
+   [
+    "KeyX",
+    500
+   ]
+  ],
+  "expect": {
+   "mode": "foot",
+   "petOnWater": false,
+   "petWithin": 4
+  },
+  "noSnap": true
+ },
+ {
+  "name": "pet-downhill-wall",
+  "at": [
+   -149.9,
+   -126.4
+  ],
+  "keys": [
+   [
+    "KeyX",
+    4000
+   ]
+  ],
+  "expect": {
+   "petOutsideFootprints": true,
+   "petWithin": 4
+  },
+  "noSnap": true
+ },
+ {
+  "name": "pet-roof-edge",
+  "at": [
+   -420.8,
+   26.8
+  ],
+  "drop": 40,
+  "yaw": 0,
+  "keys": [
+   [
+    "KeyX",
+    6000
+   ]
+  ],
+  "expect": {
+   "aboveGround": 20,
+   "petAboveGround": 20,
+   "petWithin": 4
+  },
+  "noSnap": true
+ },
+ {
+  "name": "pounce-hop",
+  "at": [
+   -135.4,
+   367.6
+  ],
+  "yaw": 0.15,
+  "keys": [
+   [
+    "KeyC",
+    50
+   ]
+  ],
+  "wait": 60,
+  "expect": {
+   "mode": "foot",
+   "movedAtLeast": 2,
+   "maxAboveGround": 0.2
+  },
+  "noSnap": true
+ },
+ {
+  "name": "pounce-roof",
+  "at": [
+   -135.4,
+   367.6
+  ],
+  "yaw": -2.991,
+  "keys": [
+   [
+    "KeyC",
+    900
+   ]
+  ],
+  "wait": 75,
+  "expect": {
+   "landedOnRoof": true,
+   "mode": "foot"
+  }
+ },
+ {
+  "name": "pounce-wall",
+  "at": [
+   43.5,
+   378.9
+  ],
+  "yaw": -3.001,
+  "keys": [
+   [
+    "KeyC",
+    900
+   ]
+  ],
+  "wait": 75,
+  "expect": {
+   "outsideFootprints": true,
+   "maxAboveGround": 0.2,
+   "mode": "foot"
+  }
+ }
 ]

@@ -51,7 +51,7 @@ try {
     const res = await page.evaluate(async s => {
       const t = window.toolkit, fails = [];
       if (!s.continue) { // "continue": carry on from where the previous shot left the player
-        t.vehicles?.reset(); // a fresh shot starts on foot
+        t.vehicles?.reset(); t.player.reset?.(); // a fresh shot starts on foot, on the ground
         t.freeCam = s.freeCam || null;
         const at = s.at || (s.place && t.info.content?.places?.[s.place]);
         if (s.place && !at) return { out: 'skipped', fails: [`no place "${s.place}" in the content file`] };
@@ -75,6 +75,7 @@ try {
         dispatchEvent(new KeyboardEvent('keyup', { code }));
         t.step(1);
       }
+      if (s.wait) t.step(s.wait); // then let wait frames (1/30 s) pass, e.g. to land
       if (s.drop) t.step(150); // ~5 s: long enough to land from 40 m
       const e = s.expect || {};
       if (e.aboveGround !== undefined && !(p.y - t.heightAt(p.x, p.z) >= e.aboveGround))
@@ -91,6 +92,10 @@ try {
       if (e.petAboveGround !== undefined && !(q.y - t.heightAt(q.x, q.z) >= e.petAboveGround)) fails.push(`petAboveGround: ${(q.y - t.heightAt(q.x, q.z)).toFixed(2)} < ${e.petAboveGround}`);
       if (e.petOutsideFootprints && t.vehicles.inFootprint(q.x, q.z)) fails.push(`petOutsideFootprints: pet inside a building at ${q.x.toFixed(1)},${q.z.toFixed(1)}`);
       if (e.petOnWater !== undefined && t.vehicles.onWater(q.x, q.z) !== e.petOnWater) fails.push(`petOnWater: ${!e.petOnWater}`);
+      if (e.landedOnRoof) { // standing (within 0.1 m) on the top of a building whose footprint contains you
+        const roof = t.player.roofUnder?.();
+        if (!roof) fails.push(`landedOnRoof: not on a roof (y ${p.y.toFixed(2)}, ground ${t.heightAt(p.x, p.z).toFixed(2)})`);
+      }
       if (e.outsideFootprints && t.vehicles.inFootprint(p.x, p.z)) fails.push(`outsideFootprints: inside a building at ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
       if (s.petCam) { // a free camera petCam metres in front of the bobcat, at its height, looking at it
         const q = t.pet.pos, h = t.player.state.yaw;
