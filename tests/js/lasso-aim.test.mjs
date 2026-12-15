@@ -45,3 +45,8 @@ test('aim: the roof you stand on is not a target, the next one is', () => {
   const r = roofEdge(g, { x: 0, y: 7.55, z: 0 }, north, 6);
   assert.equal(r?.y, 14);
 });
+test('aim: a tree is grabbed by a branch 2 m out on your side, not at the trunk', () => {
+  const tree = { x: 0, y: 6, z: -12, kind: 'tree' };
+  const t = pickTarget(indexAnchors([tree]), eye, unit({ x: 0, y: 0.3, z: -1 }), always, null);
+  assert.equal(t.kind, 'tree'); assert.ok(Math.abs(t.z - -10) < 1e-9 && Math.abs(t.x) < 1e-9 && t.y === 6, `at ${t.x},${t.z}`);
+});
