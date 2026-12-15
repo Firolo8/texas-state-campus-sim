@@ -91,7 +91,7 @@ Today the player only stands on terrain, so this is a required change to `player
 |---|---|
 | Walk, sprint (hold), jump | WASD / arrows, hold Shift, Space (already in the toolkit) |
 | Interact (talk, mount, dismount, board canoe) | E |
-| Lasso | Hold right mouse to aim (reticle shows a valid target), release to let go |
+| Lasso | A reticle marks the best target ahead; hold Q to throw and swing, release Q to let go (keyboard only, so it works without a mouse) |
 | Bobcat pounce | Hold C to charge, release to leap |
 | Field guide | J |
 | Class Dash menu | Tab |
@@ -128,7 +128,15 @@ or gets stuck, it reappears next to the player. It leaps along with the player's
 
 Aim at a lamp post, tree or roof edge within range. The rope attaches and the player either swings (from posts and
 trees) or is pulled up (to roof edges). Releasing lets go with momentum. Trees and roof edges come from the existing
-campus data. Lamp posts come from OpenStreetMap street lamps if they exist in the data, otherwise they are left out.
+campus data.
+
+Aiming is keyboard only, because some players have no mouse (a trackpad or keys only): while on foot, a reticle marks
+the best target ahead of the camera within range, and holding Q throws at it. Holding Q keeps you on the rope;
+releasing Q lets go. Q with no target throws a miss.
+
+Lamp posts (changed 2026-12-15): the campus data has no mapped street lamps, so the game places its own along the
+footpaths, close together (about every 18 m, alternating sides), so a lasso target is almost always in range. They
+are generated from the paths at load, so they need no new data and appear on any campus.
 
 Light physics so it looks real:
 - **The throw:** the loop flies out along an arc under gravity and takes a moment to reach the target. A miss falls
