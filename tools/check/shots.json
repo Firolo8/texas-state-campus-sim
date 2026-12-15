@@ -709,5 +709,46 @@
    "petState": "leap",
    "petAboveGround": 2
   }
+ },
+ {
+  "name": "pounce-midair",
+  "at": [
+   -135.4,
+   367.6
+  ],
+  "yaw": 0.15,
+  "drop": 20,
+  "keys": [
+   [
+    "KeyC",
+    400
+   ]
+  ],
+  "expect": {
+   "mode": "foot",
+   "movedAtMost": 0.5
+  },
+  "noSnap": true
+ },
+ {
+  "name": "pet-pounce-river",
+  "at": [
+   380,
+   -86
+  ],
+  "yaw": 0.785,
+  "keys": [
+   [
+    "KeyC",
+    900
+   ]
+  ],
+  "wait": 90,
+  "expect": {
+   "mode": "foot",
+   "onWater": false,
+   "petOnWater": false
+  },
+  "noSnap": true
  }
 ]

@@ -85,6 +85,7 @@ try {
       if (e.mode !== undefined && t.player.modes.current !== e.mode) fails.push(`mode: ${t.player.modes.current} != ${e.mode}`);
       const moved = Math.hypot(p.x - p0[0], p.z - p0[1]);
       if (e.movedAtLeast !== undefined && !(moved >= e.movedAtLeast)) fails.push(`movedAtLeast: ${moved.toFixed(1)} < ${e.movedAtLeast}`);
+      if (e.movedAtMost !== undefined && !(moved <= e.movedAtMost)) fails.push(`movedAtMost: ${moved.toFixed(1)} > ${e.movedAtMost}`);
       if (e.onWater !== undefined && t.vehicles.onWater(p.x, p.z) !== e.onWater) fails.push(`onWater: ${!e.onWater}`);
       const q = t.pet?.pos, petD = q && Math.hypot(q.x - p.x, q.z - p.z);
       if (e.petWithin !== undefined && !(petD <= e.petWithin)) fails.push(`petWithin: ${petD?.toFixed(1)} > ${e.petWithin}`);

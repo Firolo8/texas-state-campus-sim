@@ -54,7 +54,7 @@ export function createPet({ player, vehicles, heightAt, buildings, onWater, onPa
 
   const world = petWorld(buildings.grid, heightAt, (x, z) => onWater(x, z) && !onPath(x, z));
   const p = player.pos;
-  let pet = newPet(p.x, p.z + 2.5, p.y), prev = [p.x, p.z], phase = 0, wasCanoe = false, sit = 0;
+  let pet = newPet(p.x, p.z + 2.5, p.y), prev = [p.x, p.z], phase = 0, wasCanoe = false, wasLeap = false, sit = 0;
   const attach = new THREE.Vector3();
 
   function update(dt) {
@@ -68,8 +68,9 @@ export function createPet({ player, vehicles, heightAt, buildings, onWater, onPa
       pet = { ...pet, x: v.x - Math.sin(v.heading) * 1.35, z: v.z - Math.cos(v.heading) * 1.35, y: v.mesh.position.y + 0.12, heading: v.heading, speed: 0, state: 'sit' };
     } else if (wasCanoe) pet = reappear(pet, me, world); // hop out with you
     else if (player.modes.current === 'pounce') pet = petLeap(pet, me, world); // leap with you
+    else if (wasLeap) pet = reappear(pet, me, world); // land beside you: dry, on your level
     else pet = petStep(pet, me, dt, world);
-    wasCanoe = !!canoe;
+    wasCanoe = !!canoe; wasLeap = player.modes.current === 'pounce';
 
     // pose: sitting eases in and out; legs swing by distance travelled
     sit += ((pet.state === 'sit' ? 1 : 0) - sit) * Math.min(1, dt * 8);

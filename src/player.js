@@ -126,6 +126,7 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
       st.vy -= 14 * dt; pos.y += st.vy * dt;
       if (pos.y <= g) { pos.y = g; st.vy = 0; st.ground = true; }
       else if (st.ground && pos.y - g < 0.4 && st.vy <= 0) pos.y = g; // stick to downhill slopes
+      else st.ground = false; // off a ledge or falling: in the air (no jump, no pounce)
     }
 
     // step phase by distance: one full cycle per two strides
@@ -156,7 +157,7 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
     rig, pos, state: st, update, modes, interactables, prompt: '',
     get flight() { return st.flight; },
     roofUnder: () => buildings.grid.at(pos.x, pos.z).find(b => Math.abs(b.top - pos.y) < 0.1 && inside(b.rings, pos.x, pos.z)) || null,
-    reset() { st.charge = 0; st.flight = null; st.vy = 0; if (!st.ride) modes.exit(); }, // back on foot (checker)
+    reset() { st.charge = 0; st.flight = null; st.vy = 0; st.ground = true; if (!st.ride) modes.exit(); }, // back on foot (checker)
     go(x, z) { pos.set(x, heightAt(x, z), z); st.vy = 0; },
     look(yaw, pitch = st.camPitch) { st.camYaw = yaw; st.camPitch = pitch; },
   };

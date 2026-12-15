@@ -40,3 +40,9 @@ test('air: slides along a wall', () => {
   const b = fly(full(4, -4), w, b => { if (atWall === null && b.vz === 0 && !b.landed) atWall = b.x; });
   assert.ok(atWall !== null); assert.ok(b.x > atWall + 0.5, `x ${b.x} vs ${atWall}`);
 });
+test('air: a fast fall lands on the roof, not through it (dt 0.05)', () => {
+  const w = box(5); // the real rule: a roof counts only once you are within 0.6 m above it
+  let b = { x: 0, y: 30, z: -10, vx: 0, vy: 0, vz: 0 };
+  for (let i = 0; i < 200 && !b.landed; i++) b = flyStep(b, 0.05, w);
+  assert.equal(b.y, 5);
+});

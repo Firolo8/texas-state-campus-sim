@@ -15,7 +15,7 @@ export function flyStep(body, dt, world) {
     else if (mz && !world.blocked(x, z + mz, y)) { z += mz; vx = 0; }
     else { vx = 0; vz = 0; }
   }
-  const g = world.surface(x, z, y);
+  const g = world.surface(x, z, Math.max(y, body.y)); // the surface under where you were: a fast fall still meets the roof
   if (y <= g && vy <= 0) return { x, y: g, z, vx: 0, vy: 0, vz: 0, landed: true };
   return { x, y: Math.max(y, g), z, vx, vy, vz, landed: false };
 }
