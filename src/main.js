@@ -9,6 +9,7 @@ import { makeHeightField, buildTerrain } from './terrain.js';
 import { paintGround } from './ground.js';
 import { buildBuildings } from './buildings.js';
 import { buildTrees } from './trees.js';
+import { buildLamps } from './lamps.js';
 import { buildSky } from './sky.js';
 import { createPlayer } from './player.js';
 import { buildVehicles } from './vehicles.js';
@@ -89,6 +90,9 @@ async function main() {
   for (const w of vehicles.warnings) console.warn(w);
   const pet = createPet({ player, vehicles, heightAt, buildings, onWater, onPath }); // the bobcat; reappears beside the spawn on the first frame
   scene.add(pet.group);
+  // lamp posts along the footpaths (lasso anchors): not inside a building, not on open water
+  const lamps = buildLamps(data.paths, (x, z) => !buildings.grid.at(x, z).some(b => inside(b.rings, x, z)) && !(onWater(x, z) && !onPath(x, z)), heightAt);
+  scene.add(lamps.group);
   // spawn where the content file says, else at the origin or the nearest point outside every building (spiral)
   if (content.spawn) { player.go(content.spawn.x, content.spawn.z); player.look(content.spawn.yaw); }
   else for (let k = 0, a = 0; k < 400; k++, a += 0.7) {
@@ -124,7 +128,7 @@ async function main() {
     if ($('prompt').textContent !== player.prompt) $('prompt').textContent = player.prompt;
     renderer.render(scene, camera);
   };
-  const info = { name, content, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats, vehicles: vehicles.stats, pet: pet.stats };
+  const info = { name, content, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats, vehicles: vehicles.stats, pet: pet.stats, lamps: lamps.stats };
   installDebug({ renderer, frame, player, heightAt, info, vehicles, pet, buildings });
   console.info('toolkit: built', info);
 

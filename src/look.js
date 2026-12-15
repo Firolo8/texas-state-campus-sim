@@ -26,6 +26,7 @@ export const palette = {
   ground: '#97ab6a', grass: '#8cab5e', park: '#86a85a', wood: '#6b8c4a', pitch: '#7ea955',
   petCoat: '#b8875a', petSpots: '#6e4b2e', petCream: '#efe3cb', petDark: '#2b2420', // the bobcat (pet.js)
   bike: '#2f5d8a', scooter: '#c4473a', canoe: '#c98a3c', // vehicles (vehicles.js)
+  lampPost: '#2e3a33', lampHead: '#f3d79a', rope: '#c8a46a', // lamp posts (lamps.js) and the lasso (lasso-rig.js)
   water: '#5c9e9a', path: '#d8d0c2', road: '#9d9b97', steps: '#cdc3b2', paving: '#b88f78',
   // trees: crowns pick one of these, then jitter hue and value per tree (live oaks, pecans; cypress by the river)
   crowns: ['#5f8a3e', '#6e9645', '#557d38'], conifer: '#4d6e3a', trunk: '#6b5a48',
