@@ -25,6 +25,10 @@ one is fixed, move it to **Fixed** with the date.
 - **The camera can end up inside a tree crown** while you swing from a tree, because the camera only avoids
   buildings.
 - **Holding C through a pounce** starts charging a new one as soon as you land.
+- **The rope can pass through a building** if you swing round a corner (it is only checked when you aim).
+- **Running into a swing doesn't carry your speed**: the swing starts from the rope's pull, not from your sprint.
+- **Pumping works anywhere in the swing**, not just near the bottom.
+- **Holding Q while getting off a bike or out of the canoe** throws the lasso straight away.
 
 ### The bobcat
 - **No path-finding.** The bobcat heads straight for you and slides along walls; if a building is in the way it gets
