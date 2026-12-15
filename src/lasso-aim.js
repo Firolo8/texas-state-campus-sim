@@ -30,7 +30,14 @@ export function pickTarget(index, eye, dir, clear, roof) {
       }
   if (roof) { const s = score(roof); if (s !== null) found.push([s, roof]); }
   found.sort((a, b) => a[0] - b[0]);
-  return found.find(([, t]) => clear(eye, t))?.[1] || null; // test the line only for the best few, in order
+  const t = found.find(([, t]) => clear(eye, t))?.[1] || null; // test the line only for the best few, in order
+  return t?.kind === 'tree' ? branch(t, eye) : t;
+}
+
+// a tree is grabbed by a branch 2 m out from the trunk on your side, so you swing beside it rather than into it
+function branch(t, eye) {
+  const dx = eye.x - t.x, dz = eye.z - t.z, d = Math.hypot(dx, dz) || 1;
+  return { ...t, x: t.x + dx / d * 2, z: t.z + dz / d * 2, trunk: t };
 }
 
 // The edge of the first building ahead (along the view's horizontal direction) whose roof is a reachable climb.

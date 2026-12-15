@@ -68,7 +68,9 @@ try {
         if (s.vehicle.put) t.vehicles.put(v.id, ...s.vehicle.put);
         t.go(v.x + Math.cos(v.heading) * 1.2, v.z - Math.sin(v.heading) * 1.2); t.look(v.heading, -0.25);
       }
+      if (s.aimAt && !t.aimAt(s.aimAt)) return { out: 'skipped', fails: [`no ${s.aimAt} to aim at near ${s.at}`] }; // turn the camera to the nearest lamp / tree
       const p = t.player.pos, p0 = [p.x, p.z];
+      for (const code of s.press || []) dispatchEvent(new KeyboardEvent('keydown', { code })); // held through the whole shot
       for (const [code, ms] of s.keys || []) { // hold a key for ms, stepping 1/30 s frames
         dispatchEvent(new KeyboardEvent('keydown', { code }));
         t.step(Math.max(1, Math.round(ms / 1000 * 30)));
@@ -93,11 +95,16 @@ try {
       if (e.petAboveGround !== undefined && !(q.y - t.heightAt(q.x, q.z) >= e.petAboveGround)) fails.push(`petAboveGround: ${(q.y - t.heightAt(q.x, q.z)).toFixed(2)} < ${e.petAboveGround}`);
       if (e.petOutsideFootprints && t.vehicles.inFootprint(q.x, q.z)) fails.push(`petOutsideFootprints: pet inside a building at ${q.x.toFixed(1)},${q.z.toFixed(1)}`);
       if (e.petOnWater !== undefined && t.vehicles.onWater(q.x, q.z) !== e.petOnWater) fails.push(`petOnWater: ${!e.petOnWater}`);
+      if (e.lassoState !== undefined && t.player.lasso?.state !== e.lassoState) fails.push(`lassoState: ${t.player.lasso?.state} != ${e.lassoState}`);
       if (e.landedOnRoof) { // standing (within 0.1 m) on the top of a building whose footprint contains you
         const roof = t.player.roofUnder?.();
         if (!roof) fails.push(`landedOnRoof: not on a roof (y ${p.y.toFixed(2)}, ground ${t.heightAt(p.x, p.z).toFixed(2)})`);
       }
       if (e.outsideFootprints && t.vehicles.inFootprint(p.x, p.z)) fails.push(`outsideFootprints: inside a building at ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
+      if (s.sideCam) { // a free camera sideCam metres off the player's right (camera-relative), a little above, looking at them
+        const h = t.player.state.camYaw, d = s.sideCam;
+        t.freeCam = { pos: [p.x + Math.cos(h) * d, p.y + 2.5, p.z - Math.sin(h) * d], at: [p.x - Math.sin(h) * 3, p.y + 2.5, p.z - Math.cos(h) * 3] };
+      }
       if (s.petCam) { // a free camera petCam metres in front of the bobcat, at its height, looking at it
         const q = t.pet.pos, h = t.player.state.yaw;
         t.freeCam = { pos: [q.x - Math.sin(h) * s.petCam * 0.7 + Math.cos(h) * s.petCam * 0.7, q.y + 0.9, q.z - Math.cos(h) * s.petCam * 0.7 - Math.sin(h) * s.petCam * 0.7], at: [q.x, q.y + 0.4, q.z] };
@@ -105,6 +112,7 @@ try {
       if (s.hold) dispatchEvent(new KeyboardEvent('keydown', { code: s.hold })); // keep moving while the picture is taken
       const out = s.noSnap ? 'checked' : await t.snap(s.name, s.snapFrames ?? 30);
       if (s.hold) dispatchEvent(new KeyboardEvent('keyup', { code: s.hold }));
+      for (const code of s.press || []) dispatchEvent(new KeyboardEvent('keyup', { code }));
       t.freeCam = null;
       return { out, fails };
     }, s);

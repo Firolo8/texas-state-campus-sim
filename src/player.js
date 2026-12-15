@@ -1,7 +1,8 @@
 // player.js: a simple character and a third-person camera.
 //
 // - WASD / arrows to walk (relative to where the camera looks), Shift to sprint, Space to jump, hold C to charge a
-//   pounce and release to leap. Click the canvas for pointer lock, then the mouse turns the camera.
+//   pounce and release to leap, hold Q to lasso the target the reticle marks (swing while held, release to let go).
+//   Click the canvas for pointer lock, then the mouse turns the camera. Nothing needs the mouse.
 // - Modes 'pounce' and 'fall' fly (air.js): walls stop you, you land on a roof or the ground, then you're on foot.
 // - Collision is 2D against building footprints (cheap, exact enough), plus terrain height from heightAt(), so the
 //   player walks on the same surface the GPU draws.
@@ -19,12 +20,17 @@ import { nearest, edge } from './interact.js';
 import { flyStep } from './air.js';
 import { charge, launch, canPounce } from './pounce.js';
 import { petWorld } from './pet-brain.js';
+import { newLasso, lassoStep } from './lasso.js';
+import { pickTarget, roofEdge, clearLine } from './lasso-aim.js';
 
+const EMPTY_INDEX = { cell: 16, at: () => [] };
 const R = 0.35, WALK = 4.2, SPRINT = 9, STRIDE = 1.5, DIST = 4.5, EYE = 1.55;
 
-export function createPlayer({ camera, dom, heightAt, buildings }) {
+// anchors: a lasso-aim.js index of lamp and tree anchors (optional)
+export function createPlayer({ camera, dom, heightAt, buildings, anchors = null }) {
   const pos = new THREE.Vector3(0, heightAt(0, 0), 0);
-  const st = { yaw: 0, camYaw: 0, camPitch: -0.18, vy: 0, ground: true, phase: 0, camDist: DIST, sprint: false, charge: 0, flight: null };
+  const st = { yaw: 0, camYaw: 0, camPitch: -0.18, vy: 0, ground: true, phase: 0, camDist: DIST, sprint: false, charge: 0, flight: null, lasso: newLasso(), target: null, aimIn: 0 };
+  const clear = clearLine(buildings.grid), view = new THREE.Vector3();
   const air = petWorld(buildings.grid, heightAt, () => false); // walls and roofs for flying, as the bobcat sees them
   const keys = new Set();
   // movement modes and E: the world fills `interactables` ({ x, z, prompt, use(), enabled?() }); while riding, a
@@ -78,7 +84,7 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
     dt = Math.min(dt, 0.05);
     fwd.set(-Math.sin(st.camYaw), 0, -Math.cos(st.camYaw)); right.set(-fwd.z, 0, fwd.x);
     move.set(0, 0, 0);
-    const flying = modes.current === 'pounce' || modes.current === 'fall';
+    const flying = modes.current === 'pounce' || modes.current === 'fall' || modes.current === 'swing';
     if (pressE(keys.has('KeyE')) && !flying) { if (st.ride) st.ride.getOff(); else nearest(interactables, pos.x, pos.z)?.use(); }
     const onFoot = modes.current === 'foot' || !st.ride; // after E: getting on or off changes it this frame
     api.prompt = flying ? '' : onFoot ? nearest(interactables, pos.x, pos.z)?.prompt || '' : st.ride.prompt();
@@ -91,11 +97,43 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
     }
     st.charge = charge(st.charge, holdC, dt);
     const x0 = pos.x, z0 = pos.z;
+
+    // lasso: on foot or in the air (never riding). The target is re-chosen 10 times a second while the rope is home.
+    const canLasso = !st.ride && ['foot', 'pounce', 'fall', 'swing'].includes(modes.current);
+    if (!canLasso) { st.lasso = newLasso(); st.target = null; }
+    else {
+      const fresh = keys.has('KeyQ') && !st.lasso.wasHeld; // a new press always aims at what you see now
+      if (st.lasso.state === 'idle' && ((st.aimIn -= dt) <= 0 || fresh)) {
+        st.aimIn = 0.1;
+        const eye = { x: pos.x, y: pos.y + EYE, z: pos.z }, cp = Math.cos(st.camPitch); // where the camera looks (this frame's)
+        view.set(-Math.sin(st.camYaw) * cp, Math.sin(st.camPitch), -Math.cos(st.camYaw) * cp);
+        st.target = pickTarget(anchors || EMPTY_INDEX, eye, view, clear, roofEdge(buildings.grid, eye, view, pos.y));
+      }
+      const pump = { x: 0, z: 0 };
+      if (keys.has('KeyW') || keys.has('ArrowUp')) { pump.x += fwd.x; pump.z += fwd.z; }
+      if (keys.has('KeyS') || keys.has('ArrowDown')) { pump.x -= fwd.x; pump.z -= fwd.z; }
+      if (keys.has('KeyD') || keys.has('ArrowRight')) { pump.x += right.x; pump.z += right.z; }
+      if (keys.has('KeyA') || keys.has('ArrowLeft')) { pump.x -= right.x; pump.z -= right.z; }
+      const pl = Math.hypot(pump.x, pump.z); if (pl) { pump.x /= pl; pump.z /= pl; }
+      const v = st.flight || { vx: 0, vy: st.vy, vz: 0 };
+      const r = lassoStep(st.lasso, { x: pos.x, y: pos.y, z: pos.z, ...v }, { held: keys.has('KeyQ'), target: st.target, pump, facing: { x: fwd.x, z: fwd.z } }, dt, air);
+      st.lasso = r.lasso;
+      if (st.lasso.state !== 'idle') st.target = null; // the reticle hides while the rope is out
+      if (r.mode === 'swing') { st.charge = 0; modes.enter('swing'); }
+      if (modes.current === 'swing') {
+        pos.set(r.body.x, r.body.y, r.body.z); collide();
+        st.flight = { vx: r.body.vx, vy: r.body.vy, vz: r.body.vz }; st.ground = false;
+        if (Math.hypot(r.body.vx, r.body.vz) > 0.5) st.yaw = Math.atan2(-r.body.vx, -r.body.vz); // face the way you swing
+      }
+      if (r.mode === 'fall') { st.flight = { vx: r.body.vx, vy: r.body.vy, vz: r.body.vz }; modes.enter('fall'); }
+      if (r.mode === 'foot') { pos.set(r.body.x, r.body.y, r.body.z); st.flight = null; st.vy = 0; st.ground = true; modes.exit(); }
+    }
     if (!onFoot) {
       const axis = (a, b) => (keys.has(a[0]) || keys.has(a[1]) ? 1 : 0) - (keys.has(b[0]) || keys.has(b[1]) ? 1 : 0);
       st.ride.update(dt, { forward: axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']), steer: axis(['KeyA', 'ArrowLeft'], ['KeyD', 'ArrowRight']) });
       st.sprint = false; st.ground = true; st.vy = 0;
-    } else if (modes.current === 'pounce' || modes.current === 'fall') fly();
+    } else if (modes.current === 'swing') { /* the lasso moved you */ }
+    else if (modes.current === 'pounce' || modes.current === 'fall') fly();
     else walk();
     function fly() { // in the air: a little steering from WASD, walls stop you, land on a roof or the ground
       const f = st.flight;
@@ -156,8 +194,10 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
   const api = {
     rig, pos, state: st, update, modes, interactables, prompt: '',
     get flight() { return st.flight; },
+    get lasso() { return st.lasso; },
+    get lassoTarget() { return st.target; },
     roofUnder: () => buildings.grid.at(pos.x, pos.z).find(b => Math.abs(b.top - pos.y) < 0.1 && inside(b.rings, pos.x, pos.z)) || null,
-    reset() { st.charge = 0; st.flight = null; st.vy = 0; st.ground = true; if (!st.ride) modes.exit(); }, // back on foot (checker)
+    reset() { st.charge = 0; st.flight = null; st.vy = 0; st.ground = true; st.lasso = newLasso(); st.target = null; st.aimIn = 0; if (!st.ride) modes.exit(); }, // back on foot (checker)
     go(x, z) { pos.set(x, heightAt(x, z), z); st.vy = 0; },
     look(yaw, pitch = st.camPitch) { st.camYaw = yaw; st.camPitch = pitch; },
   };

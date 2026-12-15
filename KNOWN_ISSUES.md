@@ -6,7 +6,6 @@ one is fixed, move it to **Fixed** with the date.
 ## Open
 
 ### Movement and riding
-- **Mid-air jump after walking off a roof.** You can press Space once while falling off a roof edge.
 - **Mounting from a low roof.** Standing on a low roof within 3 m of a parked bike shows "E: ride bike", and E drops
   you straight onto it.
 - **No hint when you can't get off.** If a bike or scooter is boxed in with no free spot beside it, E does nothing and
@@ -18,6 +17,14 @@ one is fixed, move it to **Fixed** with the date.
 - **You can walk into the river on foot.**
 - **Steep downhill walls.** Where the ground drops more than about 4 m beside a building (Matthews Garage, Centennial
   Hall), you may be able to walk into the building from its downhill side.
+
+### Lasso and pounce
+- **Lamp posts and trees aren't solid.** You (and the rope) pass through them; only buildings stop you.
+- **Lamp swings are short.** Lamps are 4.6 m tall, so a lamp swing reels you in until you hang just above the ground;
+  trees and roofs give bigger swings. On a slope the rope drags you uphill to the lamp before you swing.
+- **The camera can end up inside a tree crown** while you swing from a tree, because the camera only avoids
+  buildings.
+- **Holding C through a pounce** starts charging a new one as soon as you land.
 
 ### The bobcat
 - **No path-finding.** The bobcat heads straight for you and slides along walls; if a building is in the way it gets
@@ -57,4 +64,5 @@ one is fixed, move it to **Fixed** with the date.
 
 ## Fixed
 
-_Nothing yet._
+- **Mid-air jump after walking off a roof** (fixed 2026-12-15): falling now counts as being in the air, so Space and C
+  do nothing until you land.

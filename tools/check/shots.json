@@ -750,5 +750,168 @@
    "petOnWater": false
   },
   "noSnap": true
+ },
+ {
+  "name": "lasso-lamp",
+  "at": [
+   -222,
+   -9.2
+  ],
+  "aimAt": "lamp",
+  "press": [
+   "KeyQ"
+  ],
+  "wait": 40,
+  "snapFrames": 1,
+  "expect": {
+   "mode": "swing",
+   "lassoState": "swing"
+  },
+  "sideCam": 9
+ },
+ {
+  "name": "lasso-throw",
+  "at": [
+   -201.4,
+   50.7
+  ],
+  "aimAt": "tree",
+  "press": [
+   "KeyQ"
+  ],
+  "wait": 5,
+  "snapFrames": 1,
+  "expect": {
+   "lassoState": "throw"
+  },
+  "sideCam": 9
+ },
+ {
+  "name": "lasso-fling",
+  "at": [
+   -222,
+   -9.2
+  ],
+  "aimAt": "lamp",
+  "keys": [
+   [
+    "KeyQ",
+    1300
+   ]
+  ],
+  "wait": 60,
+  "expect": {
+   "mode": "foot",
+   "lassoState": "idle",
+   "movedAtLeast": 5
+  },
+  "noSnap": true
+ },
+ {
+  "name": "lasso-tree",
+  "at": [
+   -201.4,
+   50.7
+  ],
+  "aimAt": "tree",
+  "press": [
+   "KeyQ"
+  ],
+  "wait": 40,
+  "snapFrames": 1,
+  "expect": {
+   "mode": "swing",
+   "lassoState": "swing"
+  },
+  "sideCam": 9
+ },
+ {
+  "name": "lasso-roof",
+  "at": [
+   -135.4,
+   367.6
+  ],
+  "yaw": -2.991,
+  "pitch": 0.3,
+  "keys": [
+   [
+    "KeyQ",
+    300
+   ]
+  ],
+  "wait": 120,
+  "expect": {
+   "landedOnRoof": true,
+   "mode": "foot",
+   "lassoState": "idle"
+  }
+ },
+ {
+  "name": "lasso-miss",
+  "at": [
+   -135.4,
+   367.6
+  ],
+  "yaw": 0.15,
+  "pitch": 0.9,
+  "keys": [
+   [
+    "KeyQ",
+    100
+   ]
+  ],
+  "wait": 90,
+  "expect": {
+   "mode": "foot",
+   "lassoState": "idle",
+   "movedAtMost": 0.5
+  },
+  "noSnap": true
+ },
+ {
+  "name": "lasso-wall",
+  "at": [
+   -153.7,
+   -84.6
+  ],
+  "aimAt": "lamp",
+  "press": [
+   "KeyQ"
+  ],
+  "keys": [
+   [
+    "KeyW",
+    3000
+   ]
+  ],
+  "expect": {
+   "outsideFootprints": true
+  },
+  "noSnap": true
+ },
+ {
+  "name": "lasso-riding",
+  "vehicle": {
+   "kind": "bike"
+  },
+  "at": [
+   -351.2,
+   96.4
+  ],
+  "keys": [
+   [
+    "KeyE",
+    100
+   ],
+   [
+    "KeyQ",
+    600
+   ]
+  ],
+  "expect": {
+   "mode": "bike",
+   "lassoState": "idle"
+  },
+  "noSnap": true
  }
 ]

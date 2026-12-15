@@ -6,16 +6,30 @@
 //   toolkit.bench(60)                     GPU-synced ms per frame (median and p90), draw calls, triangles
 //   toolkit.go(x, z)                      moves the player (local metres: +x east, +z south)
 //   toolkit.look(yaw, pitch)              aims the camera (radians; yaw 0 looks north, pitch < 0 looks down a bit)
+//   toolkit.aimAt('lamp')                 turns the camera to the nearest lamp (or 'tree') the lasso would grab
 //   toolkit.freeCam = { pos: [x, y, z], at: [x, y, z] }   a free camera for overviews; set it back to null after
 //   toolkit.info                          what was built: counts, triangles, draw calls, landmarks
 // Keep these out of the shipped build if you like, but keep them while you build: you cannot judge what you
 // cannot snapshot or measure.
-export function installDebug({ renderer, frame, player, heightAt, info, vehicles, pet, buildings }) {
+export function installDebug({ renderer, frame, player, heightAt, info, vehicles, pet, buildings, anchors = [] }) {
   const step = (n = 1) => { for (let i = 0; i < n; i++) frame(1 / 30); };
   window.toolkit = {
-    info, renderer, player, heightAt, vehicles, pet, buildings, step, freeCam: null,
+    info, renderer, player, heightAt, vehicles, pet, buildings, anchors, step, freeCam: null,
     go: (x, z) => { player.go(x, z); step(2); return [x, +heightAt(x, z).toFixed(2), z]; },
     look: (yaw, pitch) => { player.look(yaw, pitch); step(2); },
+    // aimAt('lamp' | 'tree'): turn the camera to the nearest one within 20 m that the lasso would pick; false if none
+    aimAt(kind) {
+      const p = player.pos, eye = { x: p.x, y: p.y + 1.55, z: p.z };
+      const list = anchors.filter(a => a.kind === kind && a.y > eye.y && Math.hypot(a.x - p.x, a.z - p.z) < 20 && Math.hypot(a.x - p.x, a.z - p.z) > 4)
+        .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
+      for (const a of list) {
+        const dx = a.x - eye.x, dy = a.y - eye.y, dz = a.z - eye.z;
+        player.look(Math.atan2(-dx, -dz), Math.atan2(dy, Math.hypot(dx, dz))); step(4);
+        const t = player.lassoTarget;
+        if (t?.kind === kind) return true; // that one or a neighbour of the same kind: either will do
+      }
+      return false;
+    },
     async snap(name = 'snap', frames = 30) {
       step(frames);
       const blob = await new Promise(r => renderer.domElement.toBlob(r, 'image/png')); // copies the frame just drawn

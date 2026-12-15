@@ -10,6 +10,8 @@ import { paintGround } from './ground.js';
 import { buildBuildings } from './buildings.js';
 import { buildTrees } from './trees.js';
 import { buildLamps } from './lamps.js';
+import { indexAnchors } from './lasso-aim.js';
+import { createLassoRig } from './lasso-rig.js';
 import { buildSky } from './sky.js';
 import { createPlayer } from './player.js';
 import { buildVehicles } from './vehicles.js';
@@ -82,17 +84,19 @@ async function main() {
   scene.add(trees.group, sky.mesh);
 
   bar(0.95, 'world'); await tick();
-  const player = createPlayer({ camera, dom: canvas, heightAt, buildings });
-  scene.add(player.rig);
   const onWater = makeWaterTest(data.areas), onPath = makePathTest(data.paths);
+  // lamp posts along the footpaths (lasso anchors): not inside a building, not on open water
+  const lamps = buildLamps(data.paths, (x, z) => !buildings.grid.at(x, z).some(b => inside(b.rings, x, z)) && !(onWater(x, z) && !onPath(x, z)), heightAt);
+  scene.add(lamps.group);
+  const anchors = [...lamps.anchors, ...trees.anchors];
+  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, anchors: indexAnchors(anchors) });
+  const lasso = createLassoRig();
+  scene.add(player.rig, lasso.group);
   const vehicles = buildVehicles({ content, heightAt, buildings, onWater, onPath, player });
   scene.add(vehicles.group);
   for (const w of vehicles.warnings) console.warn(w);
   const pet = createPet({ player, vehicles, heightAt, buildings, onWater, onPath }); // the bobcat; reappears beside the spawn on the first frame
   scene.add(pet.group);
-  // lamp posts along the footpaths (lasso anchors): not inside a building, not on open water
-  const lamps = buildLamps(data.paths, (x, z) => !buildings.grid.at(x, z).some(b => inside(b.rings, x, z)) && !(onWater(x, z) && !onPath(x, z)), heightAt);
-  scene.add(lamps.group);
   // spawn where the content file says, else at the origin or the nearest point outside every building (spiral)
   if (content.spawn) { player.go(content.spawn.x, content.spawn.z); player.look(content.spawn.yaw); }
   else for (let k = 0, a = 0; k < 400; k++, a += 0.7) {
@@ -121,6 +125,7 @@ async function main() {
   const frame = dt => {
     player.update(dt);
     pet.update(dt);
+    lasso.update(player.lasso, { x: player.pos.x, y: player.pos.y + 1.4, z: player.pos.z }, player.lassoTarget, camera, dt);
     const fc = window.toolkit?.freeCam; // debug: a free camera { pos: [x, y, z], at: [x, y, z] }
     if (fc) { camera.position.set(...fc.pos); camera.lookAt(...fc.at); }
     sky.update(camera.position); trees.update(camera.position);
@@ -129,7 +134,7 @@ async function main() {
     renderer.render(scene, camera);
   };
   const info = { name, content, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats, vehicles: vehicles.stats, pet: pet.stats, lamps: lamps.stats };
-  installDebug({ renderer, frame, player, heightAt, info, vehicles, pet, buildings });
+  installDebug({ renderer, frame, player, heightAt, info, vehicles, pet, buildings, anchors });
   console.info('toolkit: built', info);
 
   let last = performance.now();
