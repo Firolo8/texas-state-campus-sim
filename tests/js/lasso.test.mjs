@@ -107,3 +107,33 @@ test('miss: holding Q after a miss does not throw again', () => {
   const { L } = run(newLasso(), still(), 3, input(true), flat);
   assert.equal(L.state, 'idle');
 });
+test('pull: still climbs over when you ran up to the wall during the throw', () => {
+  const w = boxWorld(-10, 10, -30, -10, 8), b = { rings: [[[-10, -30], [10, -30], [10, -10], [-10, -10]]], top: 8, base: 0 };
+  const target = { x: 0, y: 8, z: -9.5, kind: 'roof', building: b, dir: { x: 0, z: -1 } };
+  let L = newLasso(), body = still(0, 0, -2), mode = null;
+  for (let t = 0; t < 4; t += DT) {
+    if (L.state === 'throw') body = { ...body, z: -9.65 }; // ran up against the wall (collide keeps you 0.35 m out)
+    const r = lassoStep(L, body, input(true, target), DT, w);
+    L = r.lasso; body = r.body; if (r.mode) mode = r.mode;
+    assert.ok(!w.blocked(body.x, body.z, body.y), `inside the wall at ${body.z}`);
+  }
+  assert.equal(mode, 'foot'); assert.equal(body.y, 8); assert.ok(body.z <= -10.5, `z ${body.z}`);
+});
+test('pull: drops you rather than landing off the roof', () => {
+  // a thin wall: 0.4 m deep, so there is no roof to stand on past it
+  const w = boxWorld(-10, 10, -10.4, -10, 8), b = { rings: [[[-10, -10.4], [10, -10.4], [10, -10], [-10, -10]]], top: 8, base: 0 };
+  const target = { x: 0, y: 8, z: -9.5, kind: 'roof', building: b, dir: { x: 0, z: -1 } };
+  const { mode, body } = run(newLasso(), still(0, 0, -2), 4, input(true, target), w);
+  const { L } = run(newLasso(), still(0, 0, -2), 4, input(true, target), w);
+  assert.notEqual(body.y, 8, 'stood on air past the wall');
+  assert.ok(mode !== 'swing', `mode ${mode}`); assert.equal(L.state, 'idle');
+});
+test('chain: a fresh press while the rope reels in throws again at once', () => {
+  let { L, body } = swingAt(6, 30);
+  ({ L, body } = run(L, body, 0.3, input(true)));
+  let r = lassoStep(L, body, input(false), DT, flat); // let go
+  assert.equal(r.lasso.state, 'reel');
+  const next = { x: 8, y: 12, z: -6, kind: 'lamp' };
+  r = lassoStep(r.lasso, r.body, input(true, next), DT, flat); // press again straight away
+  assert.equal(r.lasso.state, 'throw'); assert.equal(r.lasso.target, next);
+});

@@ -2,7 +2,7 @@
 //
 //   idle  --Q pressed, target-->  throw  --loop arrives-->  swing (lamp, tree) | pull (roof edge)
 //   idle  --Q pressed, no target-->  miss  --lands-->  reel  --loop back in hand-->  idle
-//   swing --Q released-->  reel (mode 'fall': you fly on with your velocity)
+//   swing --Q released-->  reel (mode 'fall': you fly on with your velocity); a fresh press while reeling throws again
 //   pull  --over the edge-->  idle (mode 'foot', standing on the roof)
 //
 // The throw: the loop flies a ballistic arc that reaches the target in clamp(d / 28, 0.25, 0.8) s. The swing: a
@@ -45,7 +45,7 @@ export function lassoStep(L, body, input, dt, world) {
       const at = s => ({ x: from.x + v.x * s, y: from.y + v.y * s - G * s * s / 2, z: from.z + v.z * s });
       if (L.state === 'throw' && t >= L.T) { // arrived
         const tg = L.target;
-        if (tg.kind === 'roof') return { lasso: startPull(L, tg, body, wasHeld), body, mode: 'swing' };
+        if (tg.kind === 'roof') { const P = startPull(L, tg, body, wasHeld); return { lasso: P, body, mode: P.drop ? null : 'swing' }; }
         const gap = Math.hypot(tg.x - hand.x, tg.y - hand.y, tg.z - hand.z);
         // reel in to 3/4 of the gap, but short enough that your feet clear the ground under the anchor by 0.6 m
         const clearance = tg.y - world.surface(tg.x, tg.z, tg.y - 0.5) - LASSO.hand - 0.6;
@@ -60,6 +60,7 @@ export function lassoStep(L, body, input, dt, world) {
       return { lasso: { ...L, wasHeld, t, loop }, body, mode: null };
     }
     case 'reel': {
+      if (pressed) return lassoStep({ state: 'idle', wasHeld: false, loop: null }, body, input, dt, world); // chain: the loop snaps home and flies again
       const dx = hand.x - L.loop.x, dy = hand.y - L.loop.y, dz = hand.z - L.loop.z, d = Math.hypot(dx, dy, dz), s = LASSO.reel * dt;
       if (d <= Math.max(0.5, s)) return { lasso: { state: 'idle', wasHeld, loop: null }, body, mode: null };
       return { lasso: { ...L, wasHeld, loop: { x: L.loop.x + dx / d * s, y: L.loop.y + dy / d * s, z: L.loop.z + dz / d * s } }, body, mode: null };
@@ -102,14 +103,17 @@ function swingStep(L, body, input, dt, world, wasHeld) {
 
 // The pull-up: reel the feet to a spot just outside the wall, 1 m under the edge, then climb over (rise, then step in).
 function startPull(L, tg, body, wasHeld) {
-  let nx = tg.x - body.x, nz = tg.z - body.z;
-  const h = Math.hypot(nx, nz) || 1; nx /= h; nz /= h; // inward: the way you were facing the wall
+  // inward: the way you aimed at the wall (roofEdge gives it); you may have moved since the throw
+  let nx = tg.dir ? tg.dir.x : tg.x - body.x, nz = tg.dir ? tg.dir.z : tg.z - body.z;
+  const h = Math.hypot(nx, nz) || 1; nx /= h; nz /= h;
   let k = 0.25;
   while (k <= 3 && !inside(tg.building.rings, tg.x + nx * k, tg.z + nz * k)) k += 0.25;
   k += 0.6; // at least half a metre past the wall
+  const land = { x: tg.x + nx * k, y: tg.y, z: tg.z + nz * k };
+  if (!inside(tg.building.rings, land.x, land.z)) return { state: 'reel', wasHeld, loop: { x: tg.x, y: tg.y, z: tg.z }, drop: true }; // no roof there
   return {
     state: 'pull', wasHeld, loop: { x: tg.x, y: tg.y, z: tg.z }, anchor: tg, phase: 'reel', t: 0,
-    hang: { x: tg.x - nx * 0.5, y: tg.y - 1, z: tg.z - nz * 0.5 }, start: null, land: { x: tg.x + nx * k, y: tg.y, z: tg.z + nz * k },
+    hang: { x: tg.x - nx * 0.5, y: tg.y - 1, z: tg.z - nz * 0.5 }, start: null, land,
   };
 }
 

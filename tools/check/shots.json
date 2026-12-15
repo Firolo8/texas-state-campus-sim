@@ -913,5 +913,20 @@
    "lassoState": "idle"
   },
   "noSnap": true
+ },
+ {
+  "name": "pet-swing",
+  "at": [
+   -222,
+   -9.2
+  ],
+  "aimAt": "lamp",
+  "press": [
+   "KeyQ",
+   "KeyW"
+  ],
+  "wait": 150,
+  "watchPet": true,
+  "noSnap": true
  }
 ]

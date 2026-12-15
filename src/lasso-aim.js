@@ -52,7 +52,7 @@ export function roofEdge(grid, eye, dir, playerY) {
     const b = grid.at(x, z).find(b => !own.includes(b) && inside(b.rings, x, z));
     const up = b ? b.top - playerY : 0;
     if (up > AIM.maxUp) return null;
-    if (b && up >= AIM.minUp) return { x: lx, y: b.top, z: lz, kind: 'roof', building: b };
+    if (b && up >= AIM.minUp) return { x: lx, y: b.top, z: lz, kind: 'roof', building: b, dir: { x: ux, z: uz } }; // dir: inward, for the pull-up
     lx = x; lz = z; // outside, or over a lower building
   }
   return null;

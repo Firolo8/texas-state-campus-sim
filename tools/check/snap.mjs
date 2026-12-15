@@ -77,7 +77,13 @@ try {
         dispatchEvent(new KeyboardEvent('keyup', { code }));
         t.step(1);
       }
-      if (s.wait) t.step(s.wait); // then let wait frames (1/30 s) pass, e.g. to land
+      const petSlips = []; // watchPet: every waited frame, the bobcat must not be inside the player in mid-air
+      if (s.wait) for (let i = 0; i < s.wait; i++) {
+        t.step(1);
+        const q = t.pet?.pos;
+        if (s.watchPet && q && Math.hypot(q.x - p.x, q.z - p.z) < 0.5 && q.y - t.heightAt(q.x, q.z) > 1) petSlips.push(i);
+      }
+      if (petSlips.length) fails.push(`watchPet: the bobcat was inside the player in mid-air on frames ${petSlips.slice(0, 5).join(', ')}`);
       if (s.drop) t.step(150); // ~5 s: long enough to land from 40 m
       const e = s.expect || {};
       if (e.aboveGround !== undefined && !(p.y - t.heightAt(p.x, p.z) >= e.aboveGround))

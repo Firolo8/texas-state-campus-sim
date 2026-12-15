@@ -103,7 +103,8 @@ export function createPlayer({ camera, dom, heightAt, buildings, anchors = null 
     if (!canLasso) { st.lasso = newLasso(); st.target = null; }
     else {
       const fresh = keys.has('KeyQ') && !st.lasso.wasHeld; // a new press always aims at what you see now
-      if (st.lasso.state === 'idle' && ((st.aimIn -= dt) <= 0 || fresh)) {
+      const home = st.lasso.state === 'idle' || st.lasso.state === 'reel'; // free to throw (again)
+      if (home && ((st.aimIn -= dt) <= 0 || fresh)) {
         st.aimIn = 0.1;
         const eye = { x: pos.x, y: pos.y + EYE, z: pos.z }, cp = Math.cos(st.camPitch); // where the camera looks (this frame's)
         view.set(-Math.sin(st.camYaw) * cp, Math.sin(st.camPitch), -Math.cos(st.camYaw) * cp);
@@ -118,7 +119,7 @@ export function createPlayer({ camera, dom, heightAt, buildings, anchors = null 
       const v = st.flight || { vx: 0, vy: st.vy, vz: 0 };
       const r = lassoStep(st.lasso, { x: pos.x, y: pos.y, z: pos.z, ...v }, { held: keys.has('KeyQ'), target: st.target, pump, facing: { x: fwd.x, z: fwd.z } }, dt, air);
       st.lasso = r.lasso;
-      if (st.lasso.state !== 'idle') st.target = null; // the reticle hides while the rope is out
+      if (st.lasso.state !== 'idle' && st.lasso.state !== 'reel') st.target = null; // the reticle hides while the rope is out
       if (r.mode === 'swing') { st.charge = 0; modes.enter('swing'); }
       if (modes.current === 'swing') {
         pos.set(r.body.x, r.body.y, r.body.z); collide();

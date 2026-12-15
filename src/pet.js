@@ -60,7 +60,10 @@ export function createPet({ player, vehicles, heightAt, buildings, onWater, onPa
   function update(dt) {
     dt = Math.min(dt, 0.05);
     const vx = (p.x - prev[0]) / dt, vz = (p.z - prev[1]) / dt; prev = [p.x, p.z];
-    const me = { x: p.x, z: p.z, y: p.y, yaw: player.state.yaw, vx, vz };
+    // swinging on the lasso or flying after letting go: the bobcat runs along the ground (or roof) under you rather
+    // than coming up into the air to you
+    const aloft = player.modes.current === 'swing' || player.modes.current === 'fall';
+    const me = { x: p.x, z: p.z, y: aloft ? world.surface(p.x, p.z, p.y) : p.y, yaw: player.state.yaw, vx, vz };
     const x0 = pet.x, z0 = pet.z;
     const canoe = player.modes.current === 'canoe' && vehicles.riding;
     if (canoe) { // ride at the bow, sitting, facing forward
